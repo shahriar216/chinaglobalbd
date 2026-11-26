@@ -288,6 +288,8 @@ const checkIsAdminUrl = () => {
   }
 };
 
+const normalizeBdPhone = (raw) => String(raw || '').replace(/\D/g, '').trim();
+
 // ============================================================================
 // MAIN APPLICATION COMPONENT
 // ============================================================================
@@ -313,6 +315,44 @@ export default function App() {
 
   // Cloud Sync Status ('LOCAL_ONLY' | 'SYNCING' | 'CLOUD_CONNECTED')
   const [cloudSyncStatus, setCloudSyncStatus] = useState('LOCAL_ONLY');
+
+  // Registered Customer Accounts (Mobile Number + Password) & Active Customer Session
+  const [customerAccounts, setCustomerAccounts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('chinaglobalbd_customers_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [currentCustomer, setCurrentCustomer] = useState(() => {
+    try {
+      const saved = localStorage.getItem('chinaglobalbd_active_customer_v1');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Customer Auth Modal State ('LOGIN' | 'REGISTER' | null)
+  const [customerAuthModalMode, setCustomerAuthModalMode] = useState(null);
+  const [customerAuthForm, setCustomerAuthForm] = useState({
+    name: '',
+    phone: '',
+    password: '',
+    confirmPassword: '',
+    defaultAddress: ''
+  });
+  const [customerAuthError, setCustomerAuthError] = useState('');
+
+  // Admin Password Change Form State
+  const [adminPasswordForm, setAdminPasswordForm] = useState({
+    currentPin: '',
+    newPin: '',
+    confirmPin: ''
+  });
+  const [adminPasswordFeedback, setAdminPasswordFeedback] = useState({ type: '', text: '' });
 
   // Helper to push settings & orders to Firebase Realtime Database safely with timeout & guard
   const pushToFirebaseCloud = async (nextSettings, nextOrders) => {
@@ -359,6 +399,26 @@ export default function App() {
       // Ignore storage quota/private mode errors
     }
   }, [orders]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('chinaglobalbd_customers_v1', JSON.stringify(customerAccounts));
+    } catch {
+      // Ignore storage quota/private mode errors
+    }
+  }, [customerAccounts]);
+
+  useEffect(() => {
+    try {
+      if (currentCustomer) {
+        localStorage.setItem('chinaglobalbd_active_customer_v1', JSON.stringify(currentCustomer));
+      } else {
+        localStorage.removeItem('chinaglobalbd_active_customer_v1');
+      }
+    } catch {
+      // Ignore storage quota/private mode errors
+    }
+  }, [currentCustomer]);
 
   // Periodically pull latest orders/settings from Firebase Realtime Database if configured
   useEffect(() => {
@@ -445,6 +505,149 @@ export default function App() {
     setAdminLoginError('');
     setMode('STORE');
     showToast('Logged out of Admin Panel.');
+  };
+
+  // Dedicated Admin Password / PIN Update Handler
+  const handleChangeAdminPassword = (e) => {
+    e.preventDefault();
+    const activePin = String(settings.adminPin || '1234').trim();
+    const cur = adminPasswordForm.currentPin.trim();
+    const next = adminPasswordForm.newPin.trim();
+    const conf = adminPasswordForm.confirmPin.trim();
+
+    if (cur !== activePin) {
+      setAdminPasswordFeedback({
+        type: 'error',
+        text: 'Current Admin Password / PIN is incorrect.'
+      });
+      return;
+    }
+    if (next.length < 4) {
+      setAdminPasswordFeedback({
+        type: 'error',
+        text: 'New Admin Password / PIN must be at least 4 characters.'
+      });
+      return;
+    }
+    if (next !== conf) {
+      setAdminPasswordFeedback({
+        type: 'error',
+        text: 'New Password and Confirm Password do not match.'
+      });
+      return;
+    }
+
+    const updatedSettings = { ...settings, adminPin: next };
+    setSettings(updatedSettings);
+    pushToFirebaseCloud(updatedSettings, orders);
+    setAdminPasswordForm({ currentPin: '', newPin: '', confirmPin: '' });
+    setAdminPasswordFeedback({
+      type: 'success',
+      text: 'Admin Password / PIN changed and saved successfully!'
+    });
+    showToast('Admin Password / PIN updated!');
+  };
+
+  // Customer Account Registration & Login Handlers (Mobile Number + Password)
+  const openCustomerAuth = (authMode = 'LOGIN') => {
+    setCustomerAuthError('');
+    setCustomerAuthForm((prev) => ({
+      ...prev,
+      name: currentCustomer?.name || prev.name || '',
+      phone: currentCustomer?.phone || prev.phone || '',
+      password: '',
+      confirmPassword: '',
+      defaultAddress: currentCustomer?.defaultAddress || prev.defaultAddress || ''
+    }));
+    setCustomerAuthModalMode(authMode);
+  };
+
+  const handleCustomerAuthSubmit = (e) => {
+    e.preventDefault();
+    const cleanPhone = normalizeBdPhone(customerAuthForm.phone);
+    const pwd = customerAuthForm.password.trim();
+
+    if (cleanPhone.length < 10) {
+      setCustomerAuthError('Please enter a valid mobile number (e.g., 017XXXXXXXX).');
+      return;
+    }
+    if (pwd.length < 4) {
+      setCustomerAuthError('Password must be at least 4 characters.');
+      return;
+    }
+
+    if (customerAuthModalMode === 'REGISTER') {
+      if (!customerAuthForm.name.trim()) {
+        setCustomerAuthError('Please enter your full name.');
+        return;
+      }
+      if (pwd !== customerAuthForm.confirmPassword.trim()) {
+        setCustomerAuthError('Passwords do not match.');
+        return;
+      }
+      const alreadyExists = customerAccounts.some((acc) => normalizeBdPhone(acc.phone) === cleanPhone);
+      if (alreadyExists) {
+        setCustomerAuthError('This mobile number already has an account. Please switch to Login.');
+        return;
+      }
+
+      const newAccount = {
+        id: `CUST-${Date.now().toString().slice(-6)}`,
+        name: customerAuthForm.name.trim(),
+        phone: cleanPhone,
+        password: pwd,
+        defaultAddress: customerAuthForm.defaultAddress.trim(),
+        createdAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
+      };
+
+      setCustomerAccounts((prev) => [newAccount, ...prev]);
+      setCurrentCustomer({
+        id: newAccount.id,
+        name: newAccount.name,
+        phone: newAccount.phone,
+        defaultAddress: newAccount.defaultAddress
+      });
+      setCustomerForm((prev) => ({
+        ...prev,
+        name: newAccount.name,
+        phone: newAccount.phone,
+        address: newAccount.defaultAddress || prev.address
+      }));
+      setCustomerAuthModalMode(null);
+      setCustomerAuthError('');
+      showToast(`Account created for ${newAccount.phone}!`);
+      return;
+    }
+
+    // LOGIN mode
+    const matched = customerAccounts.find(
+      (acc) => normalizeBdPhone(acc.phone) === cleanPhone && acc.password === pwd
+    );
+    if (!matched) {
+      setCustomerAuthError('Invalid mobile number or password. New user? Create an account first.');
+      return;
+    }
+
+    setCurrentCustomer({
+      id: matched.id,
+      name: matched.name,
+      phone: matched.phone,
+      defaultAddress: matched.defaultAddress || ''
+    });
+    setCustomerForm((prev) => ({
+      ...prev,
+      name: matched.name,
+      phone: matched.phone,
+      address: matched.defaultAddress || prev.address
+    }));
+    setCustomerAuthModalMode(null);
+    setCustomerAuthError('');
+    showToast(`Welcome back, ${matched.name}!`);
+  };
+
+  const handleCustomerLogout = () => {
+    setCurrentCustomer(null);
+    showToast('Logged out of customer account.');
   };
   const [storeTab, setStoreTab] = useState('HOME'); // 'HOME' | 'TRACKING' | 'CONTACT'
   const [adminTab, setAdminTab] = useState('ORDERS'); // 'ORDERS' | 'SETTINGS'
@@ -661,11 +864,21 @@ export default function App() {
     };
   }, [cart, shippingMethod, paymentOption, settings]);
 
-  // Submit Customer Order
+  // Submit Customer Order (Requires Customer Login with Mobile & Password)
   const handlePlaceOrder = (e) => {
     e.preventDefault();
     if (cart.length === 0) return;
-    if (!customerForm.name || !customerForm.phone || !customerForm.address || !customerForm.transactionId) {
+
+    if (!currentCustomer) {
+      showToast('Please login or create an account with your mobile number & password to buy.');
+      openCustomerAuth('REGISTER');
+      return;
+    }
+
+    const orderName = (customerForm.name || currentCustomer.name || '').trim();
+    const orderPhone = normalizeBdPhone(customerForm.phone || currentCustomer.phone);
+
+    if (!orderName || !orderPhone || !customerForm.address || !customerForm.transactionId) {
       showToast('Please fill in all delivery & payment Transaction ID fields.');
       return;
     }
@@ -676,8 +889,9 @@ export default function App() {
     const newOrder = {
       orderId: newOrderId,
       createdAt: nowStr,
-      customerName: customerForm.name,
-      customerPhone: customerForm.phone,
+      customerId: currentCustomer.id,
+      customerName: orderName,
+      customerPhone: orderPhone,
       deliveryAddress: customerForm.address,
       shippingMethod,
       items: cart.map((c) => ({
@@ -809,6 +1023,117 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+      {/* Unified Customer Account Bar on Storefront (Same Public Storefront for All Visitors) */}
+      {mode === 'STORE' && (
+        <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
+          <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setStoreTab('HOME');
+                setSelectedCategory('All');
+                setSearchQuery('');
+              }}
+              className="flex items-center gap-2.5 text-left"
+            >
+              <div className="w-9 h-9 rounded-xl bg-orange-600 text-white font-extrabold flex items-center justify-center shadow-sm">
+                C
+              </div>
+              <div>
+                <span className="font-extrabold text-base text-slate-900 block leading-none">
+                  {settings.brandName}
+                </span>
+                <span className="text-[11px] text-slate-500">{settings.tagline}</span>
+              </div>
+            </button>
+
+            <nav className="flex items-center gap-2 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setStoreTab('HOME')}
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  storeTab === 'HOME'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Products
+              </button>
+              <button
+                type="button"
+                onClick={() => setStoreTab('TRACKING')}
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  storeTab === 'TRACKING'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Track Order
+              </button>
+              <button
+                type="button"
+                onClick={() => setStoreTab('CONTACT')}
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  storeTab === 'CONTACT'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Contact
+              </button>
+            </nav>
+
+            <div className="flex items-center gap-2">
+              {currentCustomer ? (
+                <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs">
+                  <span className="font-bold text-slate-800">
+                    {currentCustomer.name} ({currentCustomer.phone})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCustomerLogout}
+                    className="text-rose-600 hover:underline font-bold"
+                  >
+                    Logout
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openCustomerAuth('LOGIN')}
+                    className="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-800 hover:bg-slate-100 text-xs font-bold transition"
+                  >
+                    Login
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openCustomerAuth('REGISTER')}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-bold transition"
+                  >
+                    Create Account
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsCartOpen(true)}
+                className="relative px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                <span>Cart</span>
+                {cart.length > 0 && (
+                  <span className="bg-white text-orange-700 font-extrabold px-1.5 py-0.2 rounded-full text-[10px]">
+                    {cart.reduce((sum, item) => sum + item.qty, 0)}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
+
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2.5 text-sm">
@@ -1861,9 +2186,255 @@ export default function App() {
                   Save Backend Configuration & Sync Cloud
                 </button>
               </div>
+
+              {/* Dedicated Admin Password / PIN Change Card */}
+              <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 mb-4">
+                  <div>
+                    <h3 className="font-extrabold text-base text-slate-900">
+                      Change Admin Panel Password / PIN
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Update your admin login password/PIN anytime. Default PIN is currently <span className="font-mono font-bold">{settings.adminPin || '1234'}</span>.
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleChangeAdminPassword} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Current PIN / Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={adminPasswordForm.currentPin}
+                      onChange={(e) =>
+                        setAdminPasswordForm({ ...adminPasswordForm, currentPin: e.target.value })
+                      }
+                      placeholder="Current PIN"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      New PIN / Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={adminPasswordForm.newPin}
+                      onChange={(e) =>
+                        setAdminPasswordForm({ ...adminPasswordForm, newPin: e.target.value })
+                      }
+                      placeholder="New PIN (min 4 chars)"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Confirm New PIN
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={adminPasswordForm.confirmPin}
+                      onChange={(e) =>
+                        setAdminPasswordForm({ ...adminPasswordForm, confirmPin: e.target.value })
+                      }
+                      placeholder="Confirm New PIN"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition"
+                  >
+                    Update Admin Password
+                  </button>
+                </form>
+
+                {adminPasswordFeedback.text && (
+                  <p
+                    className={`text-xs font-bold mt-3 ${
+                      adminPasswordFeedback.type === 'success' ? 'text-emerald-700' : 'text-rose-600'
+                    }`}
+                  >
+                    {adminPasswordFeedback.text}
+                  </p>
+                )}
+              </div>
             </div>
           )}
         </main>
+      )}
+
+      {/* ==================================================================== */}
+      {/* CUSTOMER ACCOUNT LOGIN & REGISTRATION MODAL (MOBILE + PASSWORD)      */}
+      {/* ==================================================================== */}
+      {customerAuthModalMode && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  {customerAuthModalMode === 'REGISTER'
+                    ? 'Create Customer Account'
+                    : 'Customer Account Login'}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Use your mobile number & password to purchase products.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerAuthModalMode(null);
+                  setCustomerAuthError('');
+                }}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-4 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerAuthModalMode('LOGIN');
+                  setCustomerAuthError('');
+                }}
+                className={`py-2 rounded-lg transition ${
+                  customerAuthModalMode === 'LOGIN'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600'
+                }`}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerAuthModalMode('REGISTER');
+                  setCustomerAuthError('');
+                }}
+                className={`py-2 rounded-lg transition ${
+                  customerAuthModalMode === 'REGISTER'
+                    ? 'bg-orange-600 text-white shadow-sm'
+                    : 'text-slate-600'
+                }`}
+              >
+                Create New Account
+              </button>
+            </div>
+
+            <form onSubmit={handleCustomerAuthSubmit} className="space-y-3">
+              {customerAuthModalMode === 'REGISTER' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={customerAuthForm.name}
+                    onChange={(e) =>
+                      setCustomerAuthForm({ ...customerAuthForm, name: e.target.value })
+                    }
+                    placeholder="Enter your full name"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Mobile Number
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={customerAuthForm.phone}
+                  onChange={(e) =>
+                    setCustomerAuthForm({ ...customerAuthForm, phone: e.target.value })
+                  }
+                  placeholder="017XXXXXXXX"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {customerAuthModalMode === 'REGISTER' ? 'Create New Password' : 'Password'}
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={customerAuthForm.password}
+                  onChange={(e) =>
+                    setCustomerAuthForm({ ...customerAuthForm, password: e.target.value })
+                  }
+                  placeholder={
+                    customerAuthModalMode === 'REGISTER'
+                      ? 'Set a password (min 4 chars)'
+                      : 'Enter your password'
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
+                />
+              </div>
+
+              {customerAuthModalMode === 'REGISTER' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Confirm Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={customerAuthForm.confirmPassword}
+                      onChange={(e) =>
+                        setCustomerAuthForm({ ...customerAuthForm, confirmPassword: e.target.value })
+                      }
+                      placeholder="Re-enter new password"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Default Delivery Address (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={customerAuthForm.defaultAddress}
+                      onChange={(e) =>
+                        setCustomerAuthForm({ ...customerAuthForm, defaultAddress: e.target.value })
+                      }
+                      placeholder="House, Road, Area, District"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
+                    />
+                  </div>
+                </>
+              )}
+
+              {customerAuthError && (
+                <p className="text-xs text-rose-600 font-bold">{customerAuthError}</p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white font-bold text-xs transition"
+              >
+                {customerAuthModalMode === 'REGISTER'
+                  ? 'Create Account & Continue'
+                  : 'Login to Account'}
+              </button>
+            </form>
+          </div>
+        </div>
       )}
 
       {/* ==================================================================== */}
@@ -2221,7 +2792,9 @@ export default function App() {
                       type="submit"
                       className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg transition"
                     >
-                      Confirm Order (Pay ৳{cartSummary.payableNowBdt.toLocaleString()})
+                      {currentCustomer
+                        ? `Confirm Order (Pay ৳${cartSummary.payableNowBdt.toLocaleString()})`
+                        : 'Login / Create Account to Buy'}
                     </button>
                   </form>
                 </>
