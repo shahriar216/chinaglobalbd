@@ -277,6 +277,16 @@ const INITIAL_ORDERS = [
   }
 ];
 
+const checkIsAdminUrl = () => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const hash = (window.location.hash || '').toLowerCase();
+    return params.get('admin') === '1' || hash === '#admin' || hash.includes('admin');
+  } catch {
+    return false;
+  }
+};
+
 // ============================================================================
 // MAIN APPLICATION COMPONENT
 // ============================================================================
@@ -311,7 +321,7 @@ export default function App() {
       return;
     }
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
     try {
       setCloudSyncStatus('SYNCING');
       const res = await fetch(`${cleanUrl}/chinaglobalbd.json`, {
@@ -336,16 +346,16 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem('chinaglobalbd_settings_v1', JSON.stringify(settings));
-    } catch (e) {
-      console.error('Failed saving settings', e);
+    } catch {
+      // Ignore storage quota/private mode errors
     }
   }, [settings]);
 
   useEffect(() => {
     try {
       localStorage.setItem('chinaglobalbd_orders_v1', JSON.stringify(orders));
-    } catch (e) {
-      console.error('Failed saving orders', e);
+    } catch {
+      // Ignore storage quota/private mode errors
     }
   }, [orders]);
 
@@ -385,31 +395,31 @@ export default function App() {
     const interval = setInterval(pullCloudData, 45000);
     return () => {
       isMounted = false;
-      clearTimeout(interval);
       clearInterval(interval);
     };
   }, [settings?.cloudDbUrl]);
 
-  // Navigation & UI States
-  const [mode, setMode] = useState(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('admin') === '1' ? 'ADMIN' : 'STORE';
-    } catch {
-      return 'STORE';
-    }
-  }); // 'STORE' | 'ADMIN'
+  // Navigation & UI States (Hidden Admin Route via ?admin=1, #admin, or Ctrl+Shift+A)
+  const [mode, setMode] = useState(() => (checkIsAdminUrl() ? 'ADMIN' : 'STORE')); // 'STORE' | 'ADMIN'
 
-  // Secret keyboard shortcut (Ctrl+Shift+A) to toggle Admin Panel without exposing button to customers
   useEffect(() => {
+    const syncAdminRoute = () => {
+      setMode(checkIsAdminUrl() ? 'ADMIN' : 'STORE');
+    };
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
         setMode((prev) => (prev === 'ADMIN' ? 'STORE' : 'ADMIN'));
       }
     };
+    window.addEventListener('hashchange', syncAdminRoute);
+    window.addEventListener('popstate', syncAdminRoute);
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('hashchange', syncAdminRoute);
+      window.removeEventListener('popstate', syncAdminRoute);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
   const [storeTab, setStoreTab] = useState('HOME'); // 'HOME' | 'TRACKING' | 'CONTACT'
   const [adminTab, setAdminTab] = useState('ORDERS'); // 'ORDERS' | 'SETTINGS'
@@ -452,7 +462,7 @@ export default function App() {
   };
 
   // ============================================================================
-  // AUTOMATIC PRICING ENGINE (+15% PROFIT MARGIN ON 1688 BASE PRICE)
+  // AUTOMATIC PRICING ENGINE (+20% PROFIT MARGIN ON BASE PRICE)
   // ============================================================================
   const calculateProductPricing = (baseCny, qty = 1) => {
     const baseBdt = baseCny * settings.cnyToBdtRate;
@@ -491,7 +501,7 @@ export default function App() {
     return list;
   }, [selectedCategory, searchQuery]);
 
-  // Attempt live 1688 API call if token is provided; gracefully fallback to catalog if CORS/network blocks
+  // Attempt live sourcing API call if token is provided; gracefully fallback to catalog if CORS/network blocks
   const handleSimulatedSearch = async (e) => {
     e.preventDefault();
     setIsSearching(true);
@@ -587,7 +597,7 @@ export default function App() {
 
     setActiveProduct(null);
     setIsCartOpen(true);
-    showToast('Added to Skybuy BD Sourcing Cart!');
+    showToast('Added to Sourcing Cart!');
   };
 
   // Cart Calculations
@@ -1309,6 +1319,40 @@ export default function App() {
       {/* ==================================================================== */}
       {mode === 'ADMIN' && (
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAdminTab('ORDERS')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                  adminTab === 'ORDERS'
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                Orders & Logistics
+              </button>
+              <button
+                type="button"
+                onClick={() => setAdminTab('SETTINGS')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                  adminTab === 'SETTINGS'
+                    ? 'bg-orange-600 text-white shadow-sm'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                API, Margin & Settings
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMode('STORE')}
+              className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            >
+              Back to Storefront
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
               <span className="text-xs font-semibold text-slate-500">Total Gross Order Value</span>
@@ -1500,10 +1544,20 @@ export default function App() {
 
           {adminTab === 'SETTINGS' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-                <h3 className="font-extrabold text-lg text-slate-900 border-b pb-3">
-                  Sourcing API, Exchange Rate, Margin & Cloud Sync
-                </h3>
+              <div className="bg-white rounded-2xl border-2 border-orange-200 p-6 shadow-sm space-y-4">
+                <div className="flex items-center justify-between border-b pb-3">
+                  <div>
+                    <h3 className="font-extrabold text-lg text-slate-900">
+                      Sourcing API Key, Margin & Cloud Sync
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Connect your Apify or TMAPI key here to fetch live products
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700">
+                    {settings.apiToken ? 'API Key Added' : 'No Key Yet'}
+                  </span>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -1566,29 +1620,32 @@ export default function App() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Active Data Provider
+                    1688 Data Provider
                   </label>
                   <select
                     value={settings.apiProvider}
                     onChange={(e) => setSettings({ ...settings, apiProvider: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold"
                   >
-                    <option value="Apify">Apify API</option>
-                    <option value="TMAPI">TMAPI Real-Time API</option>
+                    <option value="Apify">Apify (1688 Scraper API)</option>
+                    <option value="TMAPI">TMAPI (1688 Real-Time API)</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Apify / TMAPI Key
+                  <label className="block text-xs font-bold text-slate-900 mb-1">
+                    1688 API Key / Token (Apify / TMAPI)
                   </label>
                   <input
                     type="text"
-                    placeholder="Paste your Apify or TMAPI key here..."
+                    placeholder="Paste your 1688 Apify or TMAPI key here..."
                     value={settings.apiToken}
                     onChange={(e) => setSettings({ ...settings, apiToken: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border-2 border-orange-300 bg-orange-50/40 text-xs font-mono"
                   />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Saves automatically in browser & syncs to cloud when you click Save below.
+                  </p>
                 </div>
 
                 <div>
@@ -1698,7 +1755,7 @@ export default function App() {
                 <button
                   onClick={() => {
                     pushToFirebaseCloud(settings, orders);
-                    showToast('All Skybuy BD Backend Settings & Cloud Sync Saved!');
+                    showToast('All Backend Settings & Cloud Sync Saved!');
                   }}
                   className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-sm transition"
                 >
@@ -1943,7 +2000,7 @@ export default function App() {
 
                   <div className="bg-slate-900 text-white rounded-2xl p-4 space-y-2 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Product Subtotal (+15% Included):</span>
+                      <span className="text-slate-400">Product Subtotal (+{settings.profitMarginPercent}% Included):</span>
                       <span className="font-bold">৳{cartSummary.productSubtotalBdt.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between">
