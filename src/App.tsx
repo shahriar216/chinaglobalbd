@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS = {
   profitMarginPercent: 20, // Automatically adds 20% profit margin to all products
   airShippingRatePerKg: 750,
   seaShippingRatePerKg: 280,
+  adminPin: '1234', // Required PIN/Password to access Admin Panel
   apiProvider: 'Apify', // 'Apify' | 'TMAPI'
   apiToken: '',
   cloudDbUrl: 'https://chinaglobalbd-default-rtdb.firebaseio.com',
@@ -401,6 +402,9 @@ export default function App() {
 
   // Navigation & UI States (Hidden Admin Route via ?admin=1, #admin, or Ctrl+Shift+A)
   const [mode, setMode] = useState(() => (checkIsAdminUrl() ? 'ADMIN' : 'STORE')); // 'STORE' | 'ADMIN'
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [adminPinInput, setAdminPinInput] = useState('');
+  const [adminLoginError, setAdminLoginError] = useState('');
 
   useEffect(() => {
     const syncAdminRoute = () => {
@@ -421,6 +425,27 @@ export default function App() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  const handleAdminLoginSubmit = (e) => {
+    e.preventDefault();
+    const expectedPin = String(settings.adminPin || '1234').trim();
+    if (adminPinInput.trim() === expectedPin) {
+      setIsAdminAuthenticated(true);
+      setAdminLoginError('');
+      setAdminPinInput('');
+      showToast('Admin authenticated successfully!');
+    } else {
+      setAdminLoginError('Invalid Admin PIN / Password. Please try again.');
+    }
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdminAuthenticated(false);
+    setAdminPinInput('');
+    setAdminLoginError('');
+    setMode('STORE');
+    showToast('Logged out of Admin Panel.');
+  };
   const [storeTab, setStoreTab] = useState('HOME'); // 'HOME' | 'TRACKING' | 'CONTACT'
   const [adminTab, setAdminTab] = useState('ORDERS'); // 'ORDERS' | 'SETTINGS'
 
@@ -1317,7 +1342,60 @@ export default function App() {
       {/* ==================================================================== */}
       {/* VIEW 2: COMPLETE SKYBUY ADMIN PANEL & OPERATIONS BACKEND             */}
       {/* ==================================================================== */}
-      {mode === 'ADMIN' && (
+      {mode === 'ADMIN' && !isAdminAuthenticated && (
+        <main className="flex-1 flex items-center justify-center px-4 py-12">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                <ShieldCheck className="w-6 h-6 text-orange-400" />
+              </div>
+              <button
+                type="button"
+                onClick={() => setMode('STORE')}
+                className="text-xs font-bold text-slate-500 hover:text-slate-900"
+              >
+                Back to Storefront
+              </button>
+            </div>
+
+            <h2 className="text-xl font-extrabold text-slate-900">Admin Panel Login</h2>
+            <p className="text-xs text-slate-500 mt-1 mb-5">
+              Enter your Admin PIN / Password to access orders, 1688 API settings, and profit margin controls.
+            </p>
+
+            <form onSubmit={handleAdminLoginSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Admin PIN / Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={adminPinInput}
+                  onChange={(e) => {
+                    setAdminPinInput(e.target.value);
+                    if (adminLoginError) setAdminLoginError('');
+                  }}
+                  placeholder="Enter admin PIN (default: 1234)"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:border-orange-500"
+                />
+                {adminLoginError && (
+                  <p className="text-xs text-rose-600 font-semibold mt-1.5">{adminLoginError}</p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white font-bold text-sm transition"
+              >
+                Unlock Admin Panel
+              </button>
+            </form>
+          </div>
+        </main>
+      )}
+
+      {mode === 'ADMIN' && isAdminAuthenticated && (
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-2">
@@ -1344,13 +1422,22 @@ export default function App() {
                 API, Margin & Settings
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setMode('STORE')}
-              className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100"
-            >
-              Back to Storefront
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMode('STORE')}
+                className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              >
+                Back to Storefront
+              </button>
+              <button
+                type="button"
+                onClick={handleAdminLogout}
+                className="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100"
+              >
+                Logout
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -1616,6 +1703,18 @@ export default function App() {
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Admin Panel Login PIN / Password
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.adminPin}
+                    onChange={(e) => setSettings({ ...settings, adminPin: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold"
+                  />
                 </div>
 
                 <div>
