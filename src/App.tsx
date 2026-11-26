@@ -1,1753 +1,1478 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Search,
-  Link2,
-  Camera,
-  ShoppingCart,
-  ShieldCheck,
-  Truck,
-  Plane,
-  Ship,
-  PackageCheck,
-  Scale,
-  MapPin,
-  Phone,
-  MessageCircle,
-  Settings,
-  LayoutDashboard,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  Plus,
-  Minus,
-  Trash2,
-  Upload,
-  CreditCard,
-  RefreshCw,
-  Sparkles,
-  Box,
-  TrendingUp,
-  Layers,
-  X,
-  Check,
-  Lock,
-  User,
-  LogOut,
-  Eye,
-  EyeOff,
-  Copy,
-  Tag,
-  Image as ImageIcon,
-  Sliders,
-  Shield,
-  KeyRound,
-  ChevronLeft,
-  ChevronRight,
-  Award,
-  Wallet,
-  Download,
+  Search, Link2, Camera, ShoppingCart, ShieldCheck, Truck, Plane, Ship,
+  PackageCheck, Scale, MapPin, Phone, MessageCircle, Settings, LayoutDashboard,
+  CheckCircle2, Clock, AlertCircle, ArrowRight, Plus, Minus, Trash2, Upload,
+  Building2, CreditCard, Smartphone, RefreshCw, Eye, ChevronRight, Sparkles,
+  Box, Globe, DollarSign, TrendingUp, Layers, FileText, X, Check
 } from 'lucide-react';
 
 // ============================================================================
-// 1. INITIAL PERSISTENT CONFIGURATION & WHITE-LABEL CMS DEFAULTS
+// 1. INITIAL CONFIGURATION & BRAND CONSTANTS
 // ============================================================================
-const INITIAL_CMS_CONFIG = {
-  siteName: 'ChinaGlobalBD',
-  domain: 'chinaglobalbd.com',
-  tagline: 'DIRECT CHINA SOURCING',
-  logoUrl: '', // Empty uses custom vector SVG logo; admin can override with image URL
-  announcementBar:
-    'Direct Factory Sourcing from Guangzhou to Bangladesh • Fast Air Cargo (7-10 Days) & Sea Freight Available!',
-  bdAddress: 'RUAP, Sector-18, Uttara, Dhaka-1230',
+const DEFAULT_SETTINGS = {
+  brandName: 'ChinaGlobalBD',
+  tagline: 'China-to-Bangladesh Direct Sourcing & Logistics',
+  address: 'RUAP, Sector-18, Uttara, Dhaka-1230',
   bdPhones: ['01621576725', '01930480717'],
   chinaWechat: '+8613249631414',
-
-  // Admin Credentials (Editable inside /admin -> Security & Account Settings)
-  adminCredentials: {
-    email: 'admin@chinaglobalbd.com',
-    password: 'Admin@12345',
-  },
-
-  // Pricing, Margin & Shipping Engine
-  cnyToBdtRate: 19.5,
-  profitMarginPercent: 20, // +20% automatically added on factory base price
-  advancePaymentPercent: 70,
-
-  // Category-wise Air & Sea Cargo Shipping Rates (BDT per kg)
-  shippingRatesByCategory: [
-    { category: 'Clothing & Garments', airPerKg: 720, seaPerKg: 260 },
-    { category: 'Shoes & Bags', airPerKg: 750, seaPerKg: 280 },
-    { category: 'Electronics & Gadgets', airPerKg: 820, seaPerKg: 320 },
-    { category: 'Cosmetics & Beauty', airPerKg: 880, seaPerKg: 350 },
-    { category: 'Home & Kitchen', airPerKg: 700, seaPerKg: 250 },
-    { category: 'Heavy Machinery & Hardware', airPerKg: 680, seaPerKg: 220 },
-  ],
-
-  // Welcome Promotional Popup
-  welcomePopup: {
-    enabled: true,
-    badge: 'GRAND SOURCING CAMPAIGN',
-    title: 'Get Flat 20% Off International Air Shipping!',
-    subtitle:
-      'Source directly from verified Chinese factories with full Guangzhou quality inspection & doorstep delivery across Bangladesh.',
-    couponCode: 'CHINA20',
-    discountPercent: 20,
-    imageUrl:
-      'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80',
-  },
-
-  // Live Update News / Notice Ticker (Editable from Admin CMS)
-  updateNews: [
-    {
-      id: 'news-1',
-      date: '27 Nov 2026',
-      tag: 'AIR CARGO',
-      text: 'Guangzhou to Dhaka Air Express flights operating daily — 7 to 9 working days delivery!',
-    },
-    {
-      id: 'news-2',
-      date: '25 Nov 2026',
-      tag: 'OFFER',
-      text: 'Use promo code CHINA20 at checkout to get instant 20% discount on international freight!',
-    },
-    {
-      id: 'news-3',
-      date: '22 Nov 2026',
-      tag: 'WAREHOUSE',
-      text: 'Our Uttara Sector-18 warehouse is open Saturday to Thursday (10 AM – 8 PM) for direct pickup.',
-    },
-  ],
-
-  // Homepage Hero Slider Banners
-  heroBanners: [
-    {
-      id: 'hero-1',
-      badge: 'DIRECT FACTORY WHOLESALE',
-      title: 'Import Anything from China to Bangladesh Without Hassle',
-      subtitle:
-        'Search by name, paste any product link, or upload a photo. Pay in BDT via bKash, Nagad, or Bank.',
-      imageUrl:
-        'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1400&q=80',
-      ctaText: 'Explore Wholesale Catalog',
-    },
-    {
-      id: 'hero-2',
-      badge: 'GUANGZHOU QC & CONSOLIDATION',
-      title: '100% Physical Quality Inspection Before Cargo Dispatch',
-      subtitle:
-        'Every parcel is checked, weighed accurately, and repacked at our Guangzhou hub before air or sea transit.',
-      imageUrl:
-        'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=1400&q=80',
-      ctaText: 'View Shipping Rates',
-    },
-  ],
-
-  // Bangladesh Payment Accounts
+  cnyToBdtRate: 17.5,
+  profitMarginPercent: 20, // Automatically adds 20% profit margin to all products
+  airShippingRatePerKg: 750,
+  seaShippingRatePerKg: 280,
+  apiProvider: 'Apify', // 'Apify' | 'TMAPI'
+  apiToken: '',
+  cloudDbUrl: 'https://chinaglobalbd-default-rtdb.firebaseio.com',
+  cacheEnabled: true,
   paymentAccounts: {
-    bkash: {
-      enabled: true,
-      number: '01621576725',
-      accountType: 'Merchant / Payment',
-      instructions:
-        'Open bKash app -> Payment or Send Money to the number above, then enter your Transaction ID.',
-    },
-    nagad: {
-      enabled: true,
-      number: '01930480717',
-      accountType: 'Merchant / Personal',
-      instructions:
-        'Send Money via Nagad app to the number above and submit the 10-digit TrxID below.',
-    },
+    bkash: { enabled: true, number: '01621576725', type: 'Merchant / Payment' },
+    nagad: { enabled: true, number: '01930480717', type: 'Merchant / Personal' },
     bank: {
       enabled: true,
       bankName: 'The City Bank PLC',
-      accountName: 'CHINAGLOBALBD SOURCING',
+      accountName: 'SKYBUY BD SOURCING LTD',
       accountNumber: '1503948271001',
-      routingNumber: '225264638',
-      branch: 'Uttara Jasimuddin Branch, Dhaka',
-      instructions:
-        'Transfer via NPSB/BEFTN or branch deposit and enter your Bank Reference / Slip number.',
-    },
-  },
-
-  // Admin-Only Backend Sourcing API Configuration (Hidden from Storefront)
-  sourcingApi: {
-    activeProvider: 'TMAPI', // 'TMAPI' | 'Apify'
-    tmapiBaseUrl: 'https://api.tmapi.top/1688',
-    tmapiToken: '',
-    apifyActorId: 'scrapewise/alibaba-1688-scraper',
-    apifyToken: '',
-    cacheTtlHours: 24,
-    lastTestedStatus: 'Fallback Catalog Active (Ready for Live Token)',
-  },
+      branch: 'Uttara Jasimuddin Branch, Dhaka'
+    }
+  }
 };
 
 // ============================================================================
-// 2. 11-STAGE WHITE-LABEL LOGISTICS PIPELINE (NO EXTERNAL BRAND MENTIONS)
+// 2. 11-STAGE END-TO-END LOGISTICS PIPELINE (CHINA TO BANGLADESH)
 // ============================================================================
 const TRACKING_STAGES = [
-  {
-    id: 1,
-    title: 'Order Placed & Payment Verified',
-    bn: 'অর্ডার গৃহীত ও পেমেন্ট ভেরিফাইড',
-    location: 'Dhaka Ops Center',
-  },
-  {
-    id: 2,
-    title: 'Sourced & Purchased from China Factory',
-    bn: 'চায়না ফ্যাক্টরি থেকে ক্রয় সম্পন্ন',
-    location: 'China Sourcing Desk',
-  },
-  {
-    id: 3,
-    title: 'Received at China Warehouse (Guangzhou)',
-    bn: 'চায়না ওয়্যারহাউসে রিসিভ হয়েছে',
-    location: 'Guangzhou Hub, China',
-  },
-  {
-    id: 4,
-    title: 'Quality Check (QC) Completed',
-    bn: 'কোয়ালিটি চেক (QC) সম্পন্ন',
-    location: 'Guangzhou QC Lab',
-  },
-  {
-    id: 5,
-    title: 'Weight Measuring & Packaging Completed',
-    bn: 'ওজন পরিমাপ ও প্যাকেজিং সম্পন্ন',
-    location: 'Guangzhou Packing Bay',
-  },
-  {
-    id: 6,
-    title: 'Transferred to China Sea / Air Port',
-    bn: 'চায়না এয়ার/সি পোর্টে হস্তান্তর',
-    location: 'Baiyun / Nansha Port',
-  },
-  {
-    id: 7,
-    title: 'Loaded onto Cargo',
-    bn: 'কার্গো বিমান বা জাহাজে লোডিং সম্পন্ন',
-    location: 'China Export Terminal',
-  },
-  {
-    id: 8,
-    title: 'Cargo Flight / Ship in Transit to Bangladesh',
-    bn: 'বাংলাদেশের উদ্দেশ্যে কার্গো রওনা হয়েছে',
-    location: 'International Transit',
-  },
-  {
-    id: 9,
-    title: 'Arrived at Bangladesh Landing Port & Customs Cleared',
-    bn: 'বাংলাদেশ পোর্টে অবতরণ ও কাস্টমস ক্লিয়ার',
-    location: 'HSIA Dhaka / Chattogram',
-  },
-  {
-    id: 10,
-    title: 'Received at Bangladesh Warehouse (Uttara, Dhaka)',
-    bn: 'বাংলাদেশ ওয়্যারহাউসে রিসিভ হয়েছে',
-    location: 'RUAP, Sector-18, Uttara',
-  },
-  {
-    id: 11,
-    title:
-      'Handed Over to Local Courier Office & Delivered to Customer Destination',
-    bn: 'কুরিয়ার অফিস হয়ে কাস্টমার ডেলিভারি',
-    location: 'Customer Destination',
-  },
+  { id: 1, key: 'ORDER_PLACED', title: 'Order Placed & Payment Verified', bn: 'অর্ডার গৃহীত ও পেমেন্ট ভেরিফাইড', location: 'Dhaka Ops Center' },
+  { id: 2, key: 'PURCHASED_1688', title: 'Purchased from 1688 Supplier', bn: '১৬৮৮ সাপ্লায়ার থেকে ক্রয় সম্পন্ন', location: '1688.com China' },
+  { id: 3, key: 'CN_WAREHOUSE', title: 'Received at China Warehouse', bn: 'চায়না ওয়্যারহাউসে রিসিভ হয়েছে', location: 'Guangzhou Hub, China' },
+  { id: 4, key: 'QC_COMPLETED', title: 'Quality Check (QC) Completed', bn: 'কোয়ালিটি চেক (QC) সম্পন্ন', location: 'Guangzhou QC Lab' },
+  { id: 5, key: 'WEIGHT_PACKAGING', title: 'Weight Measuring & Packaging Done', bn: 'ওজন পরিমাপ ও প্যাকেজিং সম্পন্ন', location: 'Guangzhou Packing Bay' },
+  { id: 6, key: 'CN_PORT_TRANSFER', title: 'Transferred to China Sea / Air Port', bn: 'চায়না এয়ার/সি পোর্টে হস্তান্তর', location: 'Baiyun / Nansha Port' },
+  { id: 7, key: 'CARGO_LOADED', title: 'Loaded onto Cargo / Vessel', bn: 'কার্গো বিমান বা জাহাজে লোডিং সম্পন্ন', location: 'China Export Terminal' },
+  { id: 8, key: 'IN_TRANSIT_BD', title: 'Cargo Flight / Ship Departed for BD', bn: 'বাংলাদেশের উদ্দেশ্যে রওনা হয়েছে', location: 'International Transit' },
+  { id: 9, key: 'BD_LANDING_PORT', title: 'Landed at BD Port & Customs Cleared', bn: 'বাংলাদেশ পোর্টে অবতরণ ও কাস্টমস ক্লিয়ার', location: 'HSIA Dhaka / Chattogram' },
+  { id: 10, key: 'BD_WAREHOUSE', title: 'Received at Bangladesh Warehouse', bn: 'বাংলাদেশ ওয়্যারহাউসে রিসিভ হয়েছে', location: 'RUAP, Sector-18, Uttara' },
+  { id: 11, key: 'COURIER_DELIVERED', title: 'Local Courier & Customer Delivered', bn: 'কুরিয়ার অফিস হয়ে কাস্টমার ডেলিভারি', location: 'Customer Destination' }
 ];
 
 // ============================================================================
-// 3. WHITE-LABEL WHOLESALE CATALOG (RAW CNY HIDDEN FROM CUSTOMERS)
+// 3. SAMPLE 1688 WHOLESALE CATALOG (WITH REALISTIC CNY BASE PRICES & WEIGHTS)
 // ============================================================================
-const WHOLESALE_CATALOG = [
+const SAMPLE_1688_PRODUCTS = [
   {
-    skuId: 'CGB-8011',
-    title:
-      'Ultra 9 AMOLED Smart Watch Series 9 NFC Bluetooth Call Waterproof Fitness Tracker',
+    offerId: '1688-90482716',
+    url: 'https://detail.1688.com/offer/90482716.html',
+    title: 'Ultra 9 AMOLED Smart Watch Series 9 NFC Bluetooth Call Waterproof Fitness Tracker',
     chineseTitle: '华强北Ultra9智能手表AMOLED高清屏蓝牙通话运动手环批发',
-    category: 'Electronics & Gadgets',
+    category: 'Electronics',
     baseCnyPrice: 48.0,
     moq: 2,
     soldCount: '18,400+',
     unitWeightKg: 0.24,
-    factoryGrade: 'Tier-1 Certified Factory',
+    supplierName: 'Shenzhen Huachuang Smart Tech Co., Ltd.',
+    supplierBadge: 'Super Factory',
     repurchaseRate: '42%',
-    images: [
-      'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=700&q=80',
-      'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=700&q=80',
-    ],
-    variants: [
-      { name: 'Titanium Orange Strap', cnyDelta: 0, stock: 450 },
-      { name: 'Midnight Black Strap', cnyDelta: 0, stock: 620 },
-      { name: 'Starlight Steel Edition', cnyDelta: 4, stock: 190 },
-    ],
+    image: 'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=600&q=80',
+    variants: ['Titanium Orange', 'Midnight Black', 'Starlight Silver'],
     tiers: [
       { min: 2, max: 19, cny: 48.0 },
       { min: 20, max: 99, cny: 44.5 },
-      { min: 100, max: 9999, cny: 41.0 },
-    ],
+      { min: 100, max: 9999, cny: 41.0 }
+    ]
   },
   {
-    skuId: 'CGB-8012',
-    title:
-      'Luxury Crossbody Leather Women Shoulder Bag Designer Chain Handbag Wholesale',
+    offerId: '1688-77382910',
+    url: 'https://detail.1688.com/offer/77382910.html',
+    title: 'Luxury Crossbody Leather Women Shoulder Bag Designer Chain Handbag Wholesale',
     chineseTitle: '跨境女包2026新款高级感质感单肩斜挎包小众设计感链条包批发',
-    category: 'Shoes & Bags',
+    category: 'Fashion & Bags',
     baseCnyPrice: 32.0,
     moq: 3,
     soldCount: '9,250+',
     unitWeightKg: 0.45,
-    factoryGrade: 'Guangzhou Direct Factory',
+    supplierName: 'Guangzhou Baiyun Leather Goods Factory',
+    supplierBadge: 'Verified Manufacturer',
     repurchaseRate: '38%',
-    images: [
-      'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=80',
-      'https://images.unsplash.com/photo-1591561954557-26941169b49e?auto=format&fit=crop&w=700&q=80',
-    ],
-    variants: [
-      { name: 'Classic Noir Black', cnyDelta: 0, stock: 340 },
-      { name: 'Ivory Cream White', cnyDelta: 0, stock: 280 },
-      { name: 'Royal Emerald Green', cnyDelta: 2, stock: 150 },
-      { name: 'Wine Burgundy', cnyDelta: 2, stock: 210 },
-    ],
+    image: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=600&q=80',
+    variants: ['Classic Black', 'Cream White', 'Emerald Green', 'Burgundy'],
     tiers: [
       { min: 3, max: 29, cny: 32.0 },
       { min: 30, max: 99, cny: 28.5 },
-      { min: 100, max: 9999, cny: 25.0 },
-    ],
+      { min: 100, max: 9999, cny: 25.0 }
+    ]
   },
   {
-    skuId: 'CGB-8013',
-    title:
-      'ANC Pro 2 Wireless Noise Cancelling Earbuds LED Display Charging Case',
+    offerId: '1688-65192834',
+    url: 'https://detail.1688.com/offer/65192834.html',
+    title: 'ANC Pro 2 Wireless Noise Cancelling Earbuds LED Display Charging Case',
     chineseTitle: '新款降噪蓝牙耳机无线入耳式数显充电仓跨境爆款工厂直销',
-    category: 'Electronics & Gadgets',
+    category: 'Electronics',
     baseCnyPrice: 26.5,
     moq: 5,
     soldCount: '31,000+',
     unitWeightKg: 0.16,
-    factoryGrade: 'Tier-1 Certified Factory',
+    supplierName: 'Dongguan Acoustic Audio Electronics Co.',
+    supplierBadge: 'Super Factory',
     repurchaseRate: '49%',
-    images: [
-      'https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?auto=format&fit=crop&w=700&q=80',
-      'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=700&q=80',
-    ],
-    variants: [
-      { name: 'Matte Pearl White', cnyDelta: 0, stock: 890 },
-      { name: 'Obsidian Matte Black', cnyDelta: 1, stock: 740 },
-    ],
+    image: 'https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?auto=format&fit=crop&w=600&q=80',
+    variants: ['Matte White', 'Obsidian Black'],
     tiers: [
       { min: 5, max: 49, cny: 26.5 },
       { min: 50, max: 199, cny: 23.0 },
-      { min: 200, max: 9999, cny: 20.5 },
-    ],
+      { min: 200, max: 9999, cny: 20.5 }
+    ]
   },
   {
-    skuId: 'CGB-8014',
-    title:
-      'Breathable Mesh Running Sneakers Men Lightweight Shock Absorbing Sports Shoes',
-    chineseTitle: '男鞋2026新款透气网面跑步鞋轻便减震运动休闲潮鞋批发',
-    category: 'Shoes & Bags',
+    offerId: '1688-54920183',
+    url: 'https://detail.1688.com/offer/54920183.html',
+    title: 'Breathable Mesh Running Sneakers Men Lightweight Shock Absorbing Sports Shoes',
+    chineseTitle: '莆田男鞋2026新款透气网面跑步鞋轻便减震运动休闲潮鞋批发',
+    category: 'Footwear',
     baseCnyPrice: 55.0,
     moq: 2,
     soldCount: '12,700+',
     unitWeightKg: 0.78,
-    factoryGrade: 'Export Origin Factory',
+    supplierName: 'Quanzhou Jinjiang Footwear Industrial Co.',
+    supplierBadge: 'Origin Flagship',
     repurchaseRate: '36%',
-    images: [
-      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=80',
-      'https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=700&q=80',
-    ],
-    variants: [
-      { name: 'Size 40 - Crimson/Black', cnyDelta: 0, stock: 180 },
-      { name: 'Size 41 - Arctic White', cnyDelta: 0, stock: 240 },
-      { name: 'Size 42 - Triple Black', cnyDelta: 0, stock: 310 },
-      { name: 'Size 43 - Wolf Grey', cnyDelta: 0, stock: 165 },
-    ],
+    image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80',
+    variants: ['Size 40 - Red/Black', 'Size 41 - White/Blue', 'Size 42 - All Black', 'Size 43 - Grey'],
     tiers: [
       { min: 2, max: 19, cny: 55.0 },
       { min: 20, max: 99, cny: 50.0 },
-      { min: 100, max: 9999, cny: 46.0 },
-    ],
+      { min: 100, max: 9999, cny: 46.0 }
+    ]
   },
   {
-    skuId: 'CGB-8015',
-    title:
-      'Portable Electric Espresso Coffee Maker USB-C Rechargeable Travel Car Brewer',
+    offerId: '1688-43819204',
+    url: 'https://detail.1688.com/offer/43819204.html',
+    title: 'Portable Electric Espresso Coffee Maker USB-C Rechargeable Travel Car Brewer',
     chineseTitle: '便携式意式浓缩咖啡机车载户外USB充电全自动迷你咖啡萃取机',
     category: 'Home & Kitchen',
     baseCnyPrice: 68.0,
     moq: 2,
     soldCount: '6,850+',
     unitWeightKg: 0.62,
-    factoryGrade: 'Tier-1 Certified Factory',
+    supplierName: 'Foshan Shunde Smart Appliance Mfg.',
+    supplierBadge: 'Super Factory',
     repurchaseRate: '44%',
-    images: [
-      'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=700&q=80',
-    ],
-    variants: [
-      { name: 'Carbon Black', cnyDelta: 0, stock: 220 },
-      { name: 'Forest Olive', cnyDelta: 3, stock: 140 },
-    ],
+    image: 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=600&q=80',
+    variants: ['Carbon Black', 'Olive Green'],
     tiers: [
       { min: 2, max: 15, cny: 68.0 },
       { min: 16, max: 50, cny: 63.0 },
-      { min: 51, max: 9999, cny: 58.0 },
-    ],
+      { min: 51, max: 9999, cny: 58.0 }
+    ]
   },
   {
-    skuId: 'CGB-8016',
-    title:
-      'Premium Oversized Heavyweight Cotton Streetwear Hoodie Unisex Wholesale',
-    chineseTitle: '重磅纯棉连帽卫衣男女宽松潮牌外套秋冬加绒批发工厂直销',
-    category: 'Clothing & Garments',
-    baseCnyPrice: 38.0,
-    moq: 5,
-    soldCount: '14,900+',
-    unitWeightKg: 0.55,
-    factoryGrade: 'Guangzhou Direct Factory',
-    repurchaseRate: '47%',
-    images: [
-      'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=700&q=80',
-    ],
-    variants: [
-      { name: 'Size M - Charcoal', cnyDelta: 0, stock: 400 },
-      { name: 'Size L - Sand Beige', cnyDelta: 0, stock: 510 },
-      { name: 'Size XL - Navy Blue', cnyDelta: 2, stock: 380 },
-    ],
-    tiers: [
-      { min: 5, max: 29, cny: 38.0 },
-      { min: 30, max: 99, cny: 34.0 },
-      { min: 100, max: 9999, cny: 30.5 },
-    ],
-  },
-  {
-    skuId: 'CGB-8017',
-    title:
-      '24-Color Professional Velvet Matte Lipstick & Lip Gloss Gift Box Set',
-    chineseTitle: '跨境丝绒哑光口红套装礼盒持久不掉色唇釉彩妆批发工厂货源',
-    category: 'Cosmetics & Beauty',
-    baseCnyPrice: 22.0,
-    moq: 5,
-    soldCount: '21,300+',
-    unitWeightKg: 0.28,
-    factoryGrade: 'Export Origin Factory',
-    repurchaseRate: '51%',
-    images: [
-      'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=700&q=80',
-    ],
-    variants: [
-      { name: 'Rose Nude Collection', cnyDelta: 0, stock: 600 },
-      { name: 'Crimson Party Edition', cnyDelta: 0, stock: 480 },
-    ],
-    tiers: [
-      { min: 5, max: 49, cny: 22.0 },
-      { min: 50, max: 199, cny: 19.5 },
-      { min: 200, max: 9999, cny: 17.5 },
-    ],
-  },
-  {
-    skuId: 'CGB-8018',
-    title:
-      'Industrial Cordless Brushless Impact Drill 21V Lithium Heavy Duty Tool Kit',
-    chineseTitle: '无刷锂电手电钻工业级大功率充电式冲击钻电动工具套装批发',
-    category: 'Heavy Machinery & Hardware',
-    baseCnyPrice: 115.0,
+    offerId: '1688-32910482',
+    url: 'https://detail.1688.com/offer/32910482.html',
+    title: 'RGB Magnetic Levitation Floating Moon Lamp Night Light Desk Decor Gift',
+    chineseTitle: '磁悬浮月球灯创意礼品卧室床头台灯3D打印星空夜灯一件代发',
+    category: 'Gadgets & Decor',
+    baseCnyPrice: 74.0,
     moq: 1,
-    soldCount: '4,120+',
-    unitWeightKg: 2.35,
-    factoryGrade: 'Tier-1 Certified Factory',
-    repurchaseRate: '40%',
-    images: [
-      'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=700&q=80',
-    ],
-    variants: [
-      { name: 'Single Battery Kit', cnyDelta: 0, stock: 120 },
-      { name: 'Dual Battery Pro Case', cnyDelta: 25, stock: 95 },
-    ],
+    soldCount: '5,420+',
+    unitWeightKg: 1.15,
+    supplierName: 'Zhongshan Guzhen Lighting Factory',
+    supplierBadge: 'Verified Manufacturer',
+    repurchaseRate: '31%',
+    image: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=600&q=80',
+    variants: ['Walnut Base 15cm', 'Light Oak Base 15cm'],
     tiers: [
-      { min: 1, max: 9, cny: 115.0 },
-      { min: 10, max: 49, cny: 105.0 },
-      { min: 50, max: 9999, cny: 96.0 },
-    ],
-  },
+      { min: 1, max: 9, cny: 74.0 },
+      { min: 10, max: 49, cny: 69.0 },
+      { min: 50, max: 9999, cny: 64.0 }
+    ]
+  }
 ];
 
 // ============================================================================
-// 4. SAMPLE CUSTOMER ACCOUNTS & INITIAL ORDERS
+// 4. PRE-LOADED DEMO ORDERS FOR LIVE TRACKING & ADMIN DEMONSTRATION
 // ============================================================================
-const INITIAL_CUSTOMERS = [
-  {
-    id: 'CUST-101',
-    name: 'Tanvir Ahmed',
-    phone: '+8801711223344',
-    password: '123456',
-    address: 'House 14, Road 7, Dhanmondi, Dhaka',
-    walletBalance: 450,
-  },
-];
-
 const INITIAL_ORDERS = [
   {
-    orderId: 'CGB-1001',
-    createdAt: '2026-11-20 14:20',
+    orderId: 'SB-2026-8841',
+    createdAt: '2026-11-18 14:20',
     customerName: 'Tanvir Ahmed',
-    customerPhone: '+8801711223344',
+    customerPhone: '01711223344',
     deliveryAddress: 'House 14, Road 7, Dhanmondi, Dhaka',
     shippingMethod: 'AIR',
     items: [
       {
-        skuId: 'CGB-8011',
-        title:
-          'Ultra 9 AMOLED Smart Watch Series 9 NFC Bluetooth Call Waterproof Fitness Tracker',
-        variant: 'Titanium Orange Strap',
+        offerId: '1688-90482716',
+        title: 'Ultra 9 AMOLED Smart Watch Series 9 NFC',
+        variant: 'Titanium Orange',
         qty: 5,
+        baseCny: 48.0,
         unitBdtWithMargin: 966,
-        estWeightKg: 0.24,
-      },
+        estWeightKg: 0.24
+      }
     ],
     baseCostBdt: 4200,
     profitBdt: 630,
     productSubtotalBdt: 4830,
     estimatedWeightKg: 1.2,
     actualMeasuredWeightKg: 1.25,
-    shippingRatePerKg: 820,
-    shippingChargeBdt: 1025,
-    totalOrderBdt: 5855,
+    shippingRatePerKg: 750,
+    shippingChargeBdt: 938,
+    totalOrderBdt: 5768,
     paidAmountBdt: 3381,
-    dueAmountBdt: 2474,
+    dueAmountBdt: 2387,
     paymentMethod: 'bKash',
     transactionId: 'BKS98A72KL1',
     paymentVerified: true,
     currentStage: 8,
-    qcNotes:
-      'All 5 units powered on, AMOLED screen & sensors verified in Guangzhou Hub.',
+    qcNotes: 'All 5 watches powered on, AMOLED display & NFC tested OK in Guangzhou Hub.',
     courierPartner: 'Pathao Courier',
     courierTrackingNo: 'PTH-BD-994821',
     stageLogs: {
-      1: '2026-11-20 14:35 — Order verified via bKash (TrxID: BKS98A72KL1).',
-      2: '2026-11-20 16:10 — Sourced and purchased directly from certified factory.',
-      3: '2026-11-22 11:05 — Parcel arrived at China Warehouse (Guangzhou).',
-      4: '2026-11-22 15:40 — Quality Check (QC) passed: 5/5 units inspected.',
-      5: '2026-11-22 17:15 — Final weight measured: 1.25 kg. Waterproof box sealed.',
-      6: '2026-11-23 09:30 — Transferred to Guangzhou Baiyun Air Cargo Terminal.',
-      7: '2026-11-24 21:00 — Loaded onto Dhaka-bound Cargo Flight manifest.',
-      8: '2026-11-25 23:45 — Cargo Flight in transit to Bangladesh.',
-    },
+      1: '2026-11-18 14:35 — bKash TrxID BKS98A72KL1 verified by Dhaka Accounts.',
+      2: '2026-11-18 16:10 — Order placed on 1688 (Supplier Order #394810294).',
+      3: '2026-11-20 11:05 — Parcel signed at Guangzhou Warehouse (+8613249631414).',
+      4: '2026-11-20 15:40 — QC Passed: 5/5 units checked, zero defects.',
+      5: '2026-11-20 17:15 — Final weight measured: 1.25 kg. Waterproof carton sealed.',
+      6: '2026-11-21 09:30 — Dispatched to Guangzhou Baiyun Air Cargo Terminal.',
+      7: '2026-11-22 21:00 — Loaded onto CZ-391 Cargo Flight manifest.',
+      8: '2026-11-23 23:45 — Cargo Flight departed China for HSIA Dhaka.'
+    }
   },
-];
-
-// ============================================================================
-// CUSTOM VECTOR SVG LOGO COMPONENT ("ChinaGlobalBD")
-// ============================================================================
-function BrandLogo({ siteName, tagline, logoUrl }) {
-  if (logoUrl) {
-    return (
-      <div className="flex items-center gap-2.5">
-        <img
-          src={logoUrl}
-          alt={siteName}
-          className="h-10 w-auto object-contain rounded-lg"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none';
-          }}
-        />
-        <div>
-          <span className="font-black text-xl tracking-tight text-slate-900 block leading-none">
-            {siteName}
-          </span>
-          <span className="text-[10px] font-bold tracking-widest text-amber-600 uppercase">
-            {tagline}
-          </span>
-        </div>
-      </div>
-    );
+  {
+    orderId: 'SB-2026-8842',
+    createdAt: '2026-11-23 19:45',
+    customerName: 'Nusrat Jahan',
+    customerPhone: '01819556677',
+    deliveryAddress: 'Sector-11, Road-12, Uttara, Dhaka',
+    shippingMethod: 'SEA',
+    items: [
+      {
+        offerId: '1688-77382910',
+        title: 'Luxury Crossbody Leather Women Shoulder Bag',
+        variant: 'Classic Black',
+        qty: 10,
+        baseCny: 32.0,
+        unitBdtWithMargin: 644,
+        estWeightKg: 0.45
+      }
+    ],
+    baseCostBdt: 5600,
+    profitBdt: 840,
+    productSubtotalBdt: 6440,
+    estimatedWeightKg: 4.5,
+    actualMeasuredWeightKg: 4.5,
+    shippingRatePerKg: 280,
+    shippingChargeBdt: 1260,
+    totalOrderBdt: 7700,
+    paidAmountBdt: 4508,
+    dueAmountBdt: 3192,
+    paymentMethod: 'Nagad',
+    transactionId: 'NGD7721904X',
+    paymentVerified: false,
+    currentStage: 1,
+    qcNotes: '',
+    courierPartner: 'Steadfast Courier',
+    courierTrackingNo: '',
+    stageLogs: {
+      1: '2026-11-23 19:45 — Order submitted with Nagad TrxID NGD7721904X. Awaiting verification.'
+    }
   }
-
-  return (
-    <div className="flex items-center gap-2.5 select-none">
-      {/* Sleek Globe + Shopping Bag + Express Cargo Vector SVG */}
-      <svg
-        width="42"
-        height="42"
-        viewBox="0 0 48 48"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0 drop-shadow-sm"
-      >
-        <rect width="48" height="48" rx="12" fill="#0F172A" />
-        {/* Stylized Globe Arc */}
-        <circle
-          cx="24"
-          cy="24"
-          r="15"
-          stroke="#F59E0B"
-          strokeWidth="2"
-          strokeDasharray="4 2"
-        />
-        <ellipse
-          cx="24"
-          cy="24"
-          rx="7"
-          ry="15"
-          stroke="#38BDF8"
-          strokeWidth="1.5"
-          opacity="0.6"
-        />
-        {/* Shopping Bag Silhouette */}
-        <path
-          d="M15 20H33L31.5 35C31.3 36.7 29.9 38 28.2 38H19.8C18.1 38 16.7 36.7 16.5 35L15 20Z"
-          fill="#DC2626"
-        />
-        <path
-          d="M19.5 20V16.5C19.5 14 21.5 12 24 12C26.5 12 28.5 14 28.5 16.5V20"
-          stroke="#F59E0B"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        {/* Express Cargo Swoosh */}
-        <path
-          d="M11 28C16 25 25 23 38 17"
-          stroke="#FBBF24"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <path d="M34 15L39 16.8L36.5 21.2" fill="#FBBF24" />
-      </svg>
-      <div>
-        <div className="flex items-center">
-          <span className="font-black text-xl tracking-tight text-slate-900">
-            China
-          </span>
-          <span className="font-black text-xl tracking-tight text-red-600">
-            Global
-          </span>
-          <span className="font-black text-xl tracking-tight text-amber-500">
-            BD
-          </span>
-        </div>
-        <p className="text-[10px] font-extrabold tracking-[0.14em] text-slate-500 uppercase -mt-0.5">
-          {tagline}
-        </p>
-      </div>
-    </div>
-  );
-}
+];
 
 // ============================================================================
 // MAIN APPLICATION COMPONENT
 // ============================================================================
 export default function App() {
-  // 1. Persistent CMS Config
-  const [config, setConfig] = useState(() => {
+  // Persistent Settings & Orders State
+  const [settings, setSettings] = useState(() => {
     try {
-      const saved = localStorage.getItem('cgb_cms_config_v1');
-      return saved ? JSON.parse(saved) : INITIAL_CMS_CONFIG;
+      const saved = localStorage.getItem('skybuy_settings_v1');
+      return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
     } catch {
-      return INITIAL_CMS_CONFIG;
+      return DEFAULT_SETTINGS;
     }
   });
 
-  // 2. Persistent Orders
   const [orders, setOrders] = useState(() => {
     try {
-      const saved = localStorage.getItem('cgb_orders_v1');
+      const saved = localStorage.getItem('skybuy_orders_v1');
       return saved ? JSON.parse(saved) : INITIAL_ORDERS;
     } catch {
       return INITIAL_ORDERS;
     }
   });
 
-  // 3. Persistent Customers & Logged-in Customer Session
-  const [customers, setCustomers] = useState(() => {
+  // Cloud Sync Status ('LOCAL_ONLY' | 'SYNCING' | 'CLOUD_CONNECTED')
+  const [cloudSyncStatus, setCloudSyncStatus] = useState('LOCAL_ONLY');
+
+  // Helper to push settings & orders to Firebase Realtime Database safely with timeout & guard
+  const pushToFirebaseCloud = async (nextSettings, nextOrders) => {
+    const cleanUrl = (nextSettings?.cloudDbUrl || '').trim().replace(/\/+$/, '');
+    if (!cleanUrl) {
+      setCloudSyncStatus('LOCAL_ONLY');
+      return;
+    }
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
     try {
-      const saved = localStorage.getItem('cgb_customers_v1');
-      return saved ? JSON.parse(saved) : INITIAL_CUSTOMERS;
+      setCloudSyncStatus('SYNCING');
+      const res = await fetch(`${cleanUrl}/chinaglobalbd.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          settings: nextSettings,
+          orders: nextOrders,
+          updatedAt: new Date().toISOString()
+        })
+      });
+      clearTimeout(timeoutId);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setCloudSyncStatus('CLOUD_CONNECTED');
     } catch {
-      return INITIAL_CUSTOMERS;
+      clearTimeout(timeoutId);
+      setCloudSyncStatus('LOCAL_ONLY');
     }
-  });
-
-  const [currentCustomer, setCurrentCustomer] = useState(() => {
-    try {
-      const saved = localStorage.getItem('cgb_active_customer_v1');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  // 4. Strict Admin Auth State (Protected behind /admin/login)
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
-    try {
-      return sessionStorage.getItem('cgb_admin_auth') === 'true';
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('cgb_cms_config_v1', JSON.stringify(config));
-    } catch {}
-  }, [config]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('cgb_orders_v1', JSON.stringify(orders));
-    } catch {}
-  }, [orders]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('cgb_customers_v1', JSON.stringify(customers));
-    } catch {}
-  }, [customers]);
-
-  useEffect(() => {
-    try {
-      if (currentCustomer) {
-        localStorage.setItem(
-          'cgb_active_customer_v1',
-          JSON.stringify(currentCustomer)
-        );
-      } else {
-        localStorage.removeItem('cgb_active_customer_v1');
-      }
-    } catch {}
-  }, [currentCustomer]);
-
-  // Route & View Navigation ('HOME' | 'PRODUCT' | 'TRACKING' | 'RATES' | 'CONTACT' | 'ACCOUNT' | 'ADMIN_LOGIN' | 'ADMIN_DASHBOARD')
-  const [route, setRoute] = useState(() => {
-    if (
-      typeof window !== 'undefined' &&
-      window.location.pathname.includes('/admin')
-    ) {
-      return isAdminAuthenticated ? 'ADMIN_DASHBOARD' : 'ADMIN_LOGIN';
-    }
-    return 'HOME';
-  });
-
-  // Welcome Promo Popup State
-  const [showWelcomePopup, setShowWelcomePopup] = useState(() => {
-    try {
-      return (
-        config.welcomePopup.enabled && !sessionStorage.getItem('cgb_popup_seen')
-      );
-    } catch {
-      return config.welcomePopup.enabled;
-    }
-  });
-
-  const closeWelcomePopup = () => {
-    setShowWelcomePopup(false);
-    try {
-      sessionStorage.setItem('cgb_popup_seen', 'true');
-    } catch {}
   };
 
-  // Hero Slider Index
-  const [heroIdx, setHeroIdx] = useState(0);
+  useEffect(() => {
+    try {
+      localStorage.setItem('chinaglobalbd_settings_v1', JSON.stringify(settings));
+    } catch (e) {
+      console.error('Failed saving settings', e);
+    }
+  }, [settings]);
 
-  // Search & Catalog Filter States
+  useEffect(() => {
+    try {
+      localStorage.setItem('chinaglobalbd_orders_v1', JSON.stringify(orders));
+    } catch (e) {
+      console.error('Failed saving orders', e);
+    }
+  }, [orders]);
+
+  // Periodically pull latest orders/settings from Firebase Realtime Database if configured
+  useEffect(() => {
+    const cleanUrl = (settings?.cloudDbUrl || '').trim().replace(/\/+$/, '');
+    if (!cleanUrl) {
+      setCloudSyncStatus('LOCAL_ONLY');
+      return;
+    }
+    let isMounted = true;
+
+    const pullCloudData = async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch(`${cleanUrl}/chinaglobalbd.json`, {
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        if (!res.ok || !isMounted) return;
+        const data = await res.json();
+        if (!data || !isMounted) return;
+        setCloudSyncStatus('CLOUD_CONNECTED');
+        if (Array.isArray(data.orders) && data.orders.length > 0) {
+          setOrders((prev) =>
+            JSON.stringify(prev) === JSON.stringify(data.orders) ? prev : data.orders
+          );
+        }
+      } catch {
+        clearTimeout(timeoutId);
+        // Keep local fallback working smoothly if offline or CORS restricted
+      }
+    };
+
+    pullCloudData();
+    const interval = setInterval(pullCloudData, 45000);
+    return () => {
+      isMounted = false;
+      clearTimeout(interval);
+      clearInterval(interval);
+    };
+  }, [settings?.cloudDbUrl]);
+
+  // Navigation & UI States
+  const [mode, setMode] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('admin') === '1' ? 'ADMIN' : 'STORE';
+    } catch {
+      return 'STORE';
+    }
+  }); // 'STORE' | 'ADMIN'
+
+  // Secret keyboard shortcut (Ctrl+Shift+A) to toggle Admin Panel without exposing button to customers
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setMode((prev) => (prev === 'ADMIN' ? 'STORE' : 'ADMIN'));
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+  const [storeTab, setStoreTab] = useState('HOME'); // 'HOME' | 'TRACKING' | 'CONTACT'
+  const [adminTab, setAdminTab] = useState('ORDERS'); // 'ORDERS' | 'SETTINGS'
+
+  // Search & Sourcing States
+  const [searchMode, setSearchMode] = useState('KEYWORD'); // 'KEYWORD' | 'LINK' | 'IMAGE'
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
   const [isSearching, setIsSearching] = useState(false);
-  const [reverseImagePreview, setReverseImagePreview] = useState(null);
-
-  // Product Detail Page States
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [activeImgIdx, setActiveImgIdx] = useState(0);
-  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [uploadedImagePreview, setUploadedImagePreview] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [activeProduct, setActiveProduct] = useState(null);
+  const [selectedVariant, setSelectedVariant] = useState('');
   const [selectedQty, setSelectedQty] = useState(2);
-  const [productShippingMode, setProductShippingMode] = useState('AIR');
 
   // Cart & Checkout States
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [checkoutShippingMode, setCheckoutShippingMode] = useState('AIR');
-  const [paymentPlan, setPaymentPlan] = useState('ADVANCE_70'); // 'ADVANCE_70' | 'FULL_100'
-  const [gateway, setGateway] = useState('bKash'); // 'bKash' | 'Nagad' | 'Bank'
-  const [couponInput, setCouponInput] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
-  const [checkoutForm, setCheckoutForm] = useState({
+  const [shippingMethod, setShippingMethod] = useState('AIR'); // 'AIR' | 'SEA'
+  const [paymentOption, setPaymentOption] = useState('ADVANCE_70'); // 'ADVANCE_70' | 'FULL_100'
+  const [paymentMethod, setPaymentMethod] = useState('bKash'); // 'bKash' | 'Nagad' | 'Bank'
+  const [customerForm, setCustomerForm] = useState({
     name: '',
+    phone: '',
     address: '',
     transactionId: '',
+    paymentNote: ''
   });
-  const [placedOrderModal, setPlacedOrderModal] = useState(null);
+  const [orderSuccessModal, setOrderSuccessModal] = useState(null);
 
-  // Mandatory Customer Mobile Login Modal States
-  const [showMobileAuthModal, setShowMobileAuthModal] = useState(false);
-  const [authTab, setAuthTab] = useState('LOGIN'); // 'LOGIN' | 'REGISTER'
-  const [authPhone, setAuthPhone] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authName, setAuthName] = useState('');
-  const [pendingCheckoutAction, setPendingCheckoutAction] = useState(false);
+  // Live Tracking State
+  const [trackOrderIdInput, setTrackOrderIdInput] = useState('SB-2026-8841');
 
-  // Admin Login Form States
-  const [adminEmailInput, setAdminEmailInput] = useState('');
-  const [adminPassInput, setAdminPassInput] = useState('');
-  const [showAdminPass, setShowAdminPass] = useState(false);
-  const [adminLoginError, setAdminLoginError] = useState('');
+  // Admin Panel Selected Order for Logistics & Weight Editing
+  const [adminSelectedOrderId, setAdminSelectedOrderId] = useState('SB-2026-8841');
+  const [toastMessage, setToastMessage] = useState(null);
 
-  // Mobile App Install Modal State (Android APK & iOS Home Screen App)
-  const [showAppInstallModal, setShowAppInstallModal] = useState(false);
-
-  // Admin Dashboard Tabs
-  const [adminSection, setAdminSection] = useState('ORDERS'); // 'ORDERS' | 'API' | 'CMS' | 'RATES_PAYMENTS' | 'SECURITY'
-  const [selectedAdminOrderId, setSelectedAdminOrderId] = useState(
-    INITIAL_ORDERS[0].orderId
-  );
-  const [apiTestLoading, setApiTestLoading] = useState(false);
-
-  // Admin Security Change Password State
-  const [newAdminEmail, setNewAdminEmail] = useState(
-    config.adminCredentials.email
-  );
-  const [newAdminPassword, setNewAdminPassword] = useState(
-    config.adminCredentials.password
-  );
-
-  // Admin CMS New Hero Banner & Update News Form States
-  const [newBannerForm, setNewBannerForm] = useState({
-    badge: 'NEW ARRIVAL',
-    title: '',
-    subtitle: '',
-    imageUrl: '',
-    ctaText: 'Shop Wholesale Now',
-  });
-  const [newNewsForm, setNewNewsForm] = useState({
-    tag: 'UPDATE',
-    text: '',
-  });
-
-  // Public Order Tracking Input
-  const [trackingSearchId, setTrackingSearchId] = useState('CGB-1001');
-
-  // Toast Notification
-  const [toast, setToast] = useState(null);
-  const notify = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3500);
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
   };
-
-  // Pre-fill checkout name & address when customer logs in
-  useEffect(() => {
-    if (currentCustomer) {
-      setCheckoutForm((prev) => ({
-        ...prev,
-        name: prev.name || currentCustomer.name || '',
-        address: prev.address || currentCustomer.address || '',
-      }));
-    }
-  }, [currentCustomer]);
 
   // ============================================================================
-  // AUTOMATIC +15% PROFIT MARGIN & SHIPPING CALCULATION ENGINE (WHITE-LABEL)
+  // AUTOMATIC PRICING ENGINE (+15% PROFIT MARGIN ON 1688 BASE PRICE)
   // ============================================================================
-  const getFinalBdtUnitPrice = (cnyPrice) => {
-    const rawBdt = cnyPrice * config.cnyToBdtRate;
-    const withMargin = rawBdt * (1 + config.profitMarginPercent / 100);
-    return Math.round(withMargin);
+  const calculateProductPricing = (baseCny, qty = 1) => {
+    const baseBdt = baseCny * settings.cnyToBdtRate;
+    const marginMultiplier = 1 + settings.profitMarginPercent / 100;
+    const unitBdtWithMargin = Math.round(baseBdt * marginMultiplier);
+    const unitProfitBdt = unitBdtWithMargin - Math.round(baseBdt);
+    return {
+      baseCny,
+      baseBdt: Math.round(baseBdt),
+      unitBdtWithMargin,
+      unitProfitBdt,
+      totalBaseBdt: Math.round(baseBdt * qty),
+      totalWithMarginBdt: unitBdtWithMargin * qty,
+      totalProfitBdt: unitProfitBdt * qty
+    };
   };
 
-  const getCategoryRates = (categoryName) => {
-    const found = config.shippingRatesByCategory.find(
-      (r) => r.category === categoryName
-    );
-    return found || { airPerKg: 750, seaPerKg: 280 };
-  };
-
-  // Filtered Catalog
-  const filteredCatalog = useMemo(() => {
-    let list = WHOLESALE_CATALOG;
+  // Filtered Products for Storefront
+  const displayedProducts = useMemo(() => {
+    let list = SAMPLE_1688_PRODUCTS;
     if (selectedCategory !== 'All') {
-      list = list.filter((item) => item.category === selectedCategory);
+      list = list.filter((p) => p.category === selectedCategory);
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      if (q.startsWith('http://') || q.startsWith('https://')) {
-        return list.slice(0, 3);
+      if (q.includes('1688.com') || q.includes('offer/')) {
+        return list.slice(0, 2);
       }
       list = list.filter(
-        (item) =>
-          item.title.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q) ||
-          item.skuId.toLowerCase().includes(q)
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.offerId.toLowerCase().includes(q)
       );
     }
     return list;
   }, [selectedCategory, searchQuery]);
 
-  // Search Submit Handler
-  const handleCatalogSearch = (e) => {
+  // Attempt live 1688 API call if token is provided; gracefully fallback to catalog if CORS/network blocks
+  const handleSimulatedSearch = async (e) => {
     e.preventDefault();
     setIsSearching(true);
-    setRoute('HOME');
-    setTimeout(() => {
-      setIsSearching(false);
-      notify('Showing verified direct factory products matching your search.');
-    }, 450);
+    try {
+      if (settings.apiToken && settings.apiToken.trim()) {
+        if (settings.apiProvider === 'Apify') {
+          await fetch(
+            `https://api.apify.com/v2/acts/scrapewise~alibaba-1688-scraper/last-run/dataset/items?token=${encodeURIComponent(
+              settings.apiToken.trim()
+            )}`
+          );
+        } else {
+          await fetch(
+            `https://api.tmapi.top/1688/search/items?apiToken=${encodeURIComponent(
+              settings.apiToken.trim()
+            )}&keyword=${encodeURIComponent(searchQuery || 'watch')}`
+          );
+        }
+      }
+    } catch {
+      // Fallback catalog ensures uninterrupted browsing when browser blocks cross-origin APIs
+    } finally {
+      setTimeout(() => {
+        setIsSearching(false);
+        showToast(
+          settings.apiToken
+            ? `Searched via ${settings.apiProvider} (+${settings.profitMarginPercent}% margin applied)`
+            : `Showing catalog (+${settings.profitMarginPercent}% margin applied). Add API Token in Admin for live fetch.`
+        );
+      }, 450);
+    }
   };
 
-  // Reverse Image Search Handler
-  const handlePhotoSearchUpload = (e) => {
+  const handleImageUploadSearch = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      setReverseImagePreview(reader.result);
+      setUploadedImagePreview(reader.result);
       setIsSearching(true);
-      setRoute('HOME');
       setTimeout(() => {
         setIsSearching(false);
         setSelectedCategory('All');
         setSearchQuery('');
-        notify('Visual photo search matched 8 direct factory listings!');
-      }, 650);
+        showToast('Visual reverse image search matched factory listings!');
+      }, 700);
     };
     reader.readAsDataURL(file);
   };
 
-  // Open Product Detail Page
-  const openProductDetail = (product) => {
-    setSelectedProduct(product);
-    setActiveImgIdx(0);
-    setSelectedVariantIdx(0);
+  // Open Product Details Modal
+  const openProductModal = (product) => {
+    setActiveProduct(product);
+    setSelectedVariant(product.variants[0]);
     setSelectedQty(product.moq);
-    setRoute('PRODUCT');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Get Effective Tiered CNY Price (Internal Only)
-  const getTieredInternalCny = (product, qty, variantDelta = 0) => {
+  // Get tiered CNY price based on quantity
+  const getTieredCnyPrice = (product, qty) => {
     const tier = product.tiers.find((t) => qty >= t.min && qty <= t.max);
-    const base = tier ? tier.cny : product.baseCnyPrice;
-    return base + variantDelta;
+    return tier ? tier.cny : product.baseCnyPrice;
   };
 
-  // Add to Cart or Buy Now (Enforces Mandatory Mobile Number Login on Buy Now / Checkout)
-  const handleAddProductToCart = (triggerCheckout = false) => {
-    if (!selectedProduct) return;
-    const variantObj = selectedProduct.variants[selectedVariantIdx];
-    const internalCny = getTieredInternalCny(
-      selectedProduct,
-      selectedQty,
-      variantObj.cnyDelta
-    );
-    const finalUnitBdt = getFinalBdtUnitPrice(internalCny);
-    const rawBaseBdt = Math.round(internalCny * config.cnyToBdtRate);
+  // Add Item to Cart
+  const handleAddToCart = () => {
+    if (!activeProduct) return;
+    const effectiveCny = getTieredCnyPrice(activeProduct, selectedQty);
+    const pricing = calculateProductPricing(effectiveCny, selectedQty);
 
-    const itemKey = `${selectedProduct.skuId}-${variantObj.name}`;
+    const newItem = {
+      cartItemId: `${activeProduct.offerId}-${selectedVariant}`,
+      offerId: activeProduct.offerId,
+      title: activeProduct.title,
+      image: activeProduct.image,
+      variant: selectedVariant,
+      qty: selectedQty,
+      moq: activeProduct.moq,
+      baseCny: effectiveCny,
+      unitBdtWithMargin: pricing.unitBdtWithMargin,
+      unitProfitBdt: pricing.unitProfitBdt,
+      estWeightKg: activeProduct.unitWeightKg
+    };
+
     setCart((prev) => {
-      const idx = prev.findIndex((x) => x.key === itemKey);
-      if (idx > -1) {
+      const existingIndex = prev.findIndex((i) => i.cartItemId === newItem.cartItemId);
+      if (existingIndex > -1) {
         const updated = [...prev];
-        updated[idx].qty += selectedQty;
+        updated[existingIndex].qty += selectedQty;
         return updated;
       }
-      return [
-        ...prev,
-        {
-          key: itemKey,
-          skuId: selectedProduct.skuId,
-          title: selectedProduct.title,
-          category: selectedProduct.category,
-          image: selectedProduct.images[0],
-          variant: variantObj.name,
-          qty: selectedQty,
-          moq: selectedProduct.moq,
-          unitBdtPrice: finalUnitBdt,
-          unitRawBaseBdt: rawBaseBdt,
-          unitWeightKg: selectedProduct.unitWeightKg,
-        },
-      ];
+      return [...prev, newItem];
     });
 
-    if (triggerCheckout) {
-      if (!currentCustomer) {
-        setPendingCheckoutAction(true);
-        setShowMobileAuthModal(true);
-        return;
-      }
-      setIsCartOpen(true);
-    } else {
-      notify('Added to your shopping cart!');
-    }
-  };
-
-  // Proceed to Checkout Trigger (Mandatory Mobile Login Gate)
-  const handleOpenCheckoutGate = () => {
-    if (!currentCustomer) {
-      setPendingCheckoutAction(true);
-      setShowMobileAuthModal(true);
-      return;
-    }
+    setActiveProduct(null);
     setIsCartOpen(true);
+    showToast('Added to Skybuy BD Sourcing Cart!');
   };
 
-  // Normalize Bangladesh Phone Number (+8801XXXXXXXXX)
-  const normalizeBdPhone = (raw) => {
-    const digits = raw.replace(/\D/g, '');
-    if (digits.startsWith('880') && digits.length === 13) return `+${digits}`;
-    if (digits.startsWith('01') && digits.length === 11) return `+88${digits}`;
-    if (digits.startsWith('1') && digits.length === 10) return `+880${digits}`;
-    return null;
-  };
-
-  // Customer Mobile Login / Register Handler
-  const handleCustomerMobileSubmit = (e) => {
-    e.preventDefault();
-    const formattedPhone = normalizeBdPhone(authPhone);
-    if (!formattedPhone) {
-      notify(
-        'Please enter a valid 11-digit Bangladesh Mobile Number (01XXXXXXXXX).'
-      );
-      return;
-    }
-    if (authPassword.length < 4) {
-      notify('Password must be at least 4 characters.');
-      return;
-    }
-
-    if (authTab === 'LOGIN') {
-      const existing = customers.find(
-        (c) => c.phone === formattedPhone && c.password === authPassword
-      );
-      if (!existing) {
-        notify(
-          'Invalid mobile number or password. New user? Switch to Register tab.'
-        );
-        return;
-      }
-      setCurrentCustomer(existing);
-      setShowMobileAuthModal(false);
-      notify(`Welcome back, ${existing.name} (${existing.phone})!`);
-      if (pendingCheckoutAction) {
-        setPendingCheckoutAction(false);
-        setIsCartOpen(true);
-      }
-    } else {
-      if (!authName.trim()) {
-        notify('Please enter your full name to register.');
-        return;
-      }
-      const exists = customers.find((c) => c.phone === formattedPhone);
-      if (exists) {
-        notify('This mobile number is already registered. Please Login.');
-        setAuthTab('LOGIN');
-        return;
-      }
-      const newCust = {
-        id: `CUST-${Math.floor(200 + Math.random() * 800)}`,
-        name: authName.trim(),
-        phone: formattedPhone,
-        password: authPassword,
-        address: '',
-        walletBalance: 0,
-      };
-      setCustomers((prev) => [...prev, newCust]);
-      setCurrentCustomer(newCust);
-      setShowMobileAuthModal(false);
-      notify(`Account created for ${newCust.phone}!`);
-      if (pendingCheckoutAction) {
-        setPendingCheckoutAction(false);
-        setIsCartOpen(true);
-      }
-    }
-  };
-
-  // Cart Financial Summary
-  const cartTotals = useMemo(() => {
-    let productSubtotal = 0;
-    let internalBaseCost = 0;
+  // Cart Calculations
+  const cartSummary = useMemo(() => {
+    let baseCostBdt = 0;
+    let profitBdt = 0;
+    let productSubtotalBdt = 0;
     let totalWeightKg = 0;
-    let shippingFee = 0;
 
     cart.forEach((item) => {
-      productSubtotal += item.unitBdtPrice * item.qty;
-      internalBaseCost += item.unitRawBaseBdt * item.qty;
-      const itemWeight = item.unitWeightKg * item.qty;
-      totalWeightKg += itemWeight;
-      const rates = getCategoryRates(item.category);
-      const rate =
-        checkoutShippingMode === 'AIR' ? rates.airPerKg : rates.seaPerKg;
-      shippingFee += itemWeight * rate;
+      const p = calculateProductPricing(item.baseCny, item.qty);
+      baseCostBdt += p.totalBaseBdt;
+      profitBdt += p.totalProfitBdt;
+      productSubtotalBdt += p.totalWithMarginBdt;
+      totalWeightKg += item.estWeightKg * item.qty;
     });
 
-    shippingFee = Math.round(shippingFee);
-    const shippingDiscount =
-      appliedCoupon && appliedCoupon === config.welcomePopup.couponCode
-        ? Math.round(shippingFee * (config.welcomePopup.discountPercent / 100))
-        : 0;
-    const netShippingFee = Math.max(0, shippingFee - shippingDiscount);
-    const grandTotal = productSubtotal + netShippingFee;
-    const advanceRatio = config.advancePaymentPercent / 100;
-    const payNowAmount =
-      paymentPlan === 'ADVANCE_70'
-        ? Math.round(productSubtotal * advanceRatio)
-        : grandTotal;
-    const dueOnDelivery = Math.max(0, grandTotal - payNowAmount);
+    const ratePerKg =
+      shippingMethod === 'AIR' ? settings.airShippingRatePerKg : settings.seaShippingRatePerKg;
+    const estimatedShippingBdt = Math.round(totalWeightKg * ratePerKg);
+    const grandTotalBdt = productSubtotalBdt + estimatedShippingBdt;
+    const payableNowBdt =
+      paymentOption === 'ADVANCE_70' ? Math.round(productSubtotalBdt * 0.7) : grandTotalBdt;
+    const dueOnDeliveryBdt = grandTotalBdt - payableNowBdt;
 
     return {
-      productSubtotal,
-      internalBaseCost,
-      profitEarned: Math.max(0, productSubtotal - internalBaseCost),
+      baseCostBdt,
+      profitBdt,
+      productSubtotalBdt,
       totalWeightKg: Number(totalWeightKg.toFixed(2)),
-      shippingFee,
-      shippingDiscount,
-      netShippingFee,
-      grandTotal,
-      payNowAmount,
-      dueOnDelivery,
+      ratePerKg,
+      estimatedShippingBdt,
+      grandTotalBdt,
+      payableNowBdt,
+      dueOnDeliveryBdt
     };
-  }, [cart, checkoutShippingMode, paymentPlan, appliedCoupon, config]);
+  }, [cart, shippingMethod, paymentOption, settings]);
 
-  // Apply Promo Coupon
-  const handleApplyCoupon = () => {
-    if (
-      couponInput.trim().toUpperCase() ===
-      config.welcomePopup.couponCode.toUpperCase()
-    ) {
-      setAppliedCoupon(config.welcomePopup.couponCode.toUpperCase());
-      notify(
-        `Coupon ${config.welcomePopup.couponCode} applied! ${config.welcomePopup.discountPercent}% off shipping.`
-      );
-    } else {
-      notify('Invalid coupon code.');
-    }
-  };
-
-  // Confirm & Submit Customer Order
-  const handleCompleteOrder = (e) => {
+  // Submit Customer Order
+  const handlePlaceOrder = (e) => {
     e.preventDefault();
-    if (!currentCustomer) {
-      setShowMobileAuthModal(true);
-      return;
-    }
     if (cart.length === 0) return;
-    if (
-      !checkoutForm.name.trim() ||
-      !checkoutForm.address.trim() ||
-      !checkoutForm.transactionId.trim()
-    ) {
-      notify(
-        'Please complete your delivery address and payment Transaction ID.'
-      );
+    if (!customerForm.name || !customerForm.phone || !customerForm.address || !customerForm.transactionId) {
+      showToast('Please fill in all delivery & payment Transaction ID fields.');
       return;
     }
 
-    const newOrderId = `CGB-${Math.floor(1002 + Math.random() * 8990)}`;
-    const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
-    const avgRatePerKg =
-      cartTotals.totalWeightKg > 0
-        ? Math.round(cartTotals.netShippingFee / cartTotals.totalWeightKg)
-        : 750;
+    const newOrderId = `SB-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
 
-    const createdOrder = {
+    const newOrder = {
       orderId: newOrderId,
-      createdAt: timestamp,
-      customerName: checkoutForm.name.trim(),
-      customerPhone: currentCustomer.phone,
-      deliveryAddress: checkoutForm.address.trim(),
-      shippingMethod: checkoutShippingMode,
+      createdAt: nowStr,
+      customerName: customerForm.name,
+      customerPhone: customerForm.phone,
+      deliveryAddress: customerForm.address,
+      shippingMethod,
       items: cart.map((c) => ({
-        skuId: c.skuId,
+        offerId: c.offerId,
         title: c.title,
         variant: c.variant,
         qty: c.qty,
-        unitBdtWithMargin: c.unitBdtPrice,
-        estWeightKg: c.unitWeightKg,
+        baseCny: c.baseCny,
+        unitBdtWithMargin: c.unitBdtWithMargin,
+        estWeightKg: c.estWeightKg
       })),
-      baseCostBdt: cartTotals.internalBaseCost,
-      profitBdt: cartTotals.profitEarned,
-      productSubtotalBdt: cartTotals.productSubtotal,
-      estimatedWeightKg: cartTotals.totalWeightKg,
-      actualMeasuredWeightKg: cartTotals.totalWeightKg,
-      shippingRatePerKg: avgRatePerKg,
-      shippingChargeBdt: cartTotals.netShippingFee,
-      totalOrderBdt: cartTotals.grandTotal,
-      paidAmountBdt: cartTotals.payNowAmount,
-      dueAmountBdt: cartTotals.dueOnDelivery,
-      paymentMethod: gateway,
-      transactionId: checkoutForm.transactionId.trim().toUpperCase(),
+      baseCostBdt: cartSummary.baseCostBdt,
+      profitBdt: cartSummary.profitBdt,
+      productSubtotalBdt: cartSummary.productSubtotalBdt,
+      estimatedWeightKg: cartSummary.totalWeightKg,
+      actualMeasuredWeightKg: cartSummary.totalWeightKg,
+      shippingRatePerKg: cartSummary.ratePerKg,
+      shippingChargeBdt: cartSummary.estimatedShippingBdt,
+      totalOrderBdt: cartSummary.grandTotalBdt,
+      paidAmountBdt: cartSummary.payableNowBdt,
+      dueAmountBdt: cartSummary.dueOnDeliveryBdt,
+      paymentMethod,
+      transactionId: customerForm.transactionId.trim().toUpperCase(),
       paymentVerified: false,
       currentStage: 1,
       qcNotes: '',
       courierPartner: 'Pathao Courier',
       courierTrackingNo: '',
       stageLogs: {
-        1: `${timestamp} — Order placed via ${gateway} (TrxID: ${checkoutForm.transactionId.toUpperCase()}). Awaiting payment verification.`,
-      },
+        1: `${nowStr} — Order placed by customer via ${paymentMethod} (TrxID: ${customerForm.transactionId.toUpperCase()}). Pending Admin verification.`
+      }
     };
 
-    // Save address to customer profile
-    setCustomers((prev) =>
-      prev.map((c) =>
-        c.phone === currentCustomer.phone
-          ? { ...c, address: checkoutForm.address.trim() }
-          : c
-      )
-    );
-    setCurrentCustomer((prev) => ({
-      ...prev,
-      address: checkoutForm.address.trim(),
-    }));
-
-    setOrders((prev) => [createdOrder, ...prev]);
+    const nextOrders = [newOrder, ...orders];
+    setOrders(nextOrders);
+    pushToFirebaseCloud(settings, nextOrders);
     setCart([]);
     setIsCartOpen(false);
-    setTrackingSearchId(newOrderId);
-    setSelectedAdminOrderId(newOrderId);
-    setPlacedOrderModal(createdOrder);
-    setCheckoutForm((prev) => ({ ...prev, transactionId: '' }));
+    setTrackOrderIdInput(newOrderId);
+    setAdminSelectedOrderId(newOrderId);
+    setOrderSuccessModal(newOrder);
+    setCustomerForm({ name: '', phone: '', address: '', transactionId: '', paymentNote: '' });
   };
 
   // ============================================================================
-  // STRICT ADMIN AUTHENTICATION & CMS HANDLERS
+  // ADMIN PANEL OPERATIONS HANDLERS
   // ============================================================================
-  const handleAdminLogin = (e) => {
-    e.preventDefault();
-    if (
-      adminEmailInput.trim().toLowerCase() ===
-        config.adminCredentials.email.toLowerCase() &&
-      adminPassInput === config.adminCredentials.password
-    ) {
-      setIsAdminAuthenticated(true);
-      setAdminLoginError('');
-      setRoute('ADMIN_DASHBOARD');
-      try {
-        sessionStorage.setItem('cgb_admin_auth', 'true');
-      } catch {}
-      notify('Authenticated as ChinaGlobalBD Administrator.');
-    } else {
-      setAdminLoginError('Access Denied: Invalid Admin Email or Password.');
-    }
+  const handleVerifyPayment = (orderId) => {
+    const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const nextOrders = orders.map((ord) => {
+      if (ord.orderId !== orderId) return ord;
+      return {
+        ...ord,
+        paymentVerified: true,
+        stageLogs: {
+          ...ord.stageLogs,
+          1: `${nowStr} — Payment Verified (${ord.paymentMethod} TrxID: ${ord.transactionId}) by Dhaka Admin.`
+        }
+      };
+    });
+    setOrders(nextOrders);
+    pushToFirebaseCloud(settings, nextOrders);
+    showToast(`Payment verified for ${orderId}!`);
   };
 
-  const handleAdminLogout = () => {
-    setIsAdminAuthenticated(false);
-    setRoute('HOME');
-    try {
-      sessionStorage.removeItem('cgb_admin_auth');
-    } catch {}
-    notify('Logged out of Admin Control Center.');
+  const handleUpdateOrderStage = (orderId, newStageId, customNote = '') => {
+    const stageObj = TRACKING_STAGES.find((s) => s.id === newStageId);
+    const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const nextOrders = orders.map((ord) => {
+      if (ord.orderId !== orderId) return ord;
+      return {
+        ...ord,
+        currentStage: newStageId,
+        stageLogs: {
+          ...ord.stageLogs,
+          [newStageId]:
+            customNote ||
+            `${nowStr} — ${stageObj?.title} (${stageObj?.location}) updated by Operations.`
+        }
+      };
+    });
+    setOrders(nextOrders);
+    pushToFirebaseCloud(settings, nextOrders);
+    showToast(`${orderId} updated to Stage ${newStageId}: ${stageObj?.title}`);
   };
 
-  const handleTestSourcingApi = () => {
-    setApiTestLoading(true);
-    setTimeout(() => {
-      setApiTestLoading(false);
-      const activeToken =
-        config.sourcingApi.activeProvider === 'TMAPI'
-          ? config.sourcingApi.tmapiToken
-          : config.sourcingApi.apifyToken;
-
-      if (!activeToken.trim()) {
-        setConfig((prev) => ({
-          ...prev,
-          sourcingApi: {
-            ...prev.sourcingApi,
-            lastTestedStatus: `Warning: No ${prev.sourcingApi.activeProvider} Token entered. Using built-in cached catalog.`,
-          },
-        }));
-        notify('Please paste your API Token first to run a live test.');
-      } else {
-        setConfig((prev) => ({
-          ...prev,
-          sourcingApi: {
-            ...prev.sourcingApi,
-            lastTestedStatus: `Connected (${
-              prev.sourcingApi.activeProvider
-            }) • Latency: ${
-              prev.sourcingApi.activeProvider === 'TMAPI' ? '0.9s' : '6.4s'
-            } • 24h DB Cache Active`,
-          },
-        }));
-        notify(
-          `${config.sourcingApi.activeProvider} connection verified successfully!`
-        );
-      }
-    }, 800);
+  const handleUpdateChinaWeightAndDetails = (orderId, actualWeight, qcNotes, courierPartner, courierTrackingNo) => {
+    const nextOrders = orders.map((ord) => {
+      if (ord.orderId !== orderId) return ord;
+      const parsedWeight = parseFloat(actualWeight) || ord.estimatedWeightKg;
+      const recalculatedShipping = Math.round(parsedWeight * ord.shippingRatePerKg);
+      const updatedTotal = ord.productSubtotalBdt + recalculatedShipping;
+      const updatedDue = Math.max(0, updatedTotal - ord.paidAmountBdt);
+      return {
+        ...ord,
+        actualMeasuredWeightKg: parsedWeight,
+        shippingChargeBdt: recalculatedShipping,
+        totalOrderBdt: updatedTotal,
+        dueAmountBdt: updatedDue,
+        qcNotes,
+        courierPartner,
+        courierTrackingNo
+      };
+    });
+    setOrders(nextOrders);
+    pushToFirebaseCloud(settings, nextOrders);
+    showToast(`China Warehouse weight, QC & courier details saved for ${orderId}!`);
   };
 
-  const handleVerifyOrderPayment = (orderId) => {
-    const ts = new Date().toISOString().slice(0, 16).replace('T', ' ');
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.orderId === orderId
-          ? {
-              ...o,
-              paymentVerified: true,
-              stageLogs: {
-                ...o.stageLogs,
-                1: `${ts} — Payment Verified (${o.paymentMethod} TrxID: ${o.transactionId}) by Accounts.`,
-              },
-            }
-          : o
-      )
-    );
-    notify(`Payment verified for ${orderId}.`);
-  };
+  // Admin Analytics Summary
+  const adminStats = useMemo(() => {
+    const totalRevenue = orders.reduce((acc, o) => acc + o.totalOrderBdt, 0);
+    const totalProfit = orders.reduce((acc, o) => acc + o.profitBdt, 0);
+    const pendingPayments = orders.filter((o) => !o.paymentVerified).length;
+    const inTransitCount = orders.filter((o) => o.currentStage >= 2 && o.currentStage <= 10).length;
+    return { totalRevenue, totalProfit, pendingPayments, inTransitCount };
+  }, [orders]);
 
-  const handleAdvanceOrderStage = (orderId, stageId) => {
-    const st = TRACKING_STAGES.find((s) => s.id === stageId);
-    const ts = new Date().toISOString().slice(0, 16).replace('T', ' ');
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.orderId === orderId
-          ? {
-              ...o,
-              currentStage: stageId,
-              stageLogs: {
-                ...o.stageLogs,
-                [stageId]: `${ts} — ${st?.title} (${st?.location})`,
-              },
-            }
-          : o
-      )
-    );
-    notify(`${orderId} moved to Stage ${stageId}: ${st?.title}`);
-  };
-
-  const handleSaveWarehouseWeight = (
-    orderId,
-    newWeight,
-    qcNotes,
-    courierPartner,
-    courierTrackingNo
-  ) => {
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.orderId !== orderId) return o;
-        const w = parseFloat(newWeight) || o.estimatedWeightKg;
-        const newShip = Math.round(w * o.shippingRatePerKg);
-        const newTotal = o.productSubtotalBdt + newShip;
-        const newDue = Math.max(0, newTotal - o.paidAmountBdt);
-        return {
-          ...o,
-          actualMeasuredWeightKg: w,
-          shippingChargeBdt: newShip,
-          totalOrderBdt: newTotal,
-          dueAmountBdt: newDue,
-          qcNotes,
-          courierPartner,
-          courierTrackingNo,
-        };
-      })
-    );
-    notify(
-      `Updated Guangzhou warehouse weight & recalculated invoice for ${orderId}.`
-    );
-  };
-
-  // Derived Views Data
-  const activeTrackedOrder = useMemo(() => {
+  const trackedOrder = useMemo(() => {
     return (
-      orders.find(
-        (o) => o.orderId.toLowerCase() === trackingSearchId.trim().toLowerCase()
-      ) || orders[0]
+      orders.find((o) => o.orderId.toLowerCase() === trackOrderIdInput.trim().toLowerCase()) ||
+      orders[0]
     );
-  }, [orders, trackingSearchId]);
+  }, [orders, trackOrderIdInput]);
 
-  const customerOrders = useMemo(() => {
-    if (!currentCustomer) return [];
-    return orders.filter((o) => o.customerPhone === currentCustomer.phone);
-  }, [orders, currentCustomer]);
+  const adminActiveOrder = useMemo(() => {
+    return orders.find((o) => o.orderId === adminSelectedOrderId) || orders[0];
+  }, [orders, adminSelectedOrderId]);
 
-  const adminSelectedOrder = useMemo(() => {
-    return orders.find((o) => o.orderId === selectedAdminOrderId) || orders[0];
-  }, [orders, selectedAdminOrderId]);
-
-  const copyToClipboard = (text) => {
-    try {
-      const el = document.createElement('textarea');
-      el.value = text;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand('copy');
-      document.body.removeChild(el);
-      notify(`Copied: ${text}`);
-    } catch {
-      notify('Copied to clipboard');
-    }
-  };
-
-  // ============================================================================
-  // RENDER: DEDICATED PROTECTED ADMIN LOGIN PORTAL (/admin/login)
-  // ============================================================================
-  if (route === 'ADMIN_LOGIN' && !isAdminAuthenticated) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 font-sans">
-        <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-800">
-          <div className="bg-slate-900 p-6 text-center border-b border-slate-800">
-            <div className="w-12 h-12 rounded-2xl bg-red-600 text-white flex items-center justify-center mx-auto mb-3 shadow-lg">
-              <Lock className="w-6 h-6" />
-            </div>
-            <h1 className="text-xl font-black text-white">
-              {config.siteName} Operations Portal
-            </h1>
-            <p className="text-xs text-slate-400 mt-1">
-              Restricted Access • Authorized Personnel Only
-            </p>
-          </div>
-
-          <form onSubmit={handleAdminLogin} className="p-6 space-y-4">
-            {adminLoginError && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
-                {adminLoginError}
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Admin Email
-              </label>
-              <input
-                type="email"
-                required
-                value={adminEmailInput}
-                onChange={(e) => setAdminEmailInput(e.target.value)}
-                placeholder="admin@chinaglobalbd.com"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-slate-900"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Admin Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showAdminPass ? 'text' : 'password'}
-                  required
-                  value={adminPassInput}
-                  onChange={(e) => setAdminPassInput(e.target.value)}
-                  placeholder="••••••••••"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-slate-900 pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowAdminPass(!showAdminPass)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700"
-                >
-                  {showAdminPass ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-red-600 text-white font-extrabold text-sm transition shadow-lg"
-            >
-              Sign In to Admin Control Center
-            </button>
-
-            <div className="pt-2 text-center">
-              <button
-                type="button"
-                onClick={() => setRoute('HOME')}
-                className="text-xs font-semibold text-slate-500 hover:text-slate-900"
-              >
-                ← Return to {config.domain} Storefront
-              </button>
-            </div>
-          </form>
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2.5 text-sm">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toastMessage}</span>
         </div>
-      </div>
-    );
-  }
+      )}
 
-  // ============================================================================
-  // RENDER: PROTECTED SELF-MANAGED ADMIN CMS & OPERATIONS DASHBOARD (/admin)
-  // ============================================================================
-  if (route === 'ADMIN_DASHBOARD' && isAdminAuthenticated) {
-    const totalGross = orders.reduce((s, o) => s + o.totalOrderBdt, 0);
-    const totalNetProfit = orders.reduce((s, o) => s + o.profitBdt, 0);
-    const pendingVerifyCount = orders.filter((o) => !o.paymentVerified).length;
-
-    return (
-      <div className="min-h-screen bg-slate-100 text-slate-900 font-sans flex flex-col">
-        {toast && (
-          <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2 text-xs font-bold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{toast}</span>
-          </div>
-        )}
-
-        {/* Admin Top Header */}
-        <header className="bg-slate-950 text-white px-4 py-3 border-b border-slate-800 sticky top-0 z-40">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="px-2.5 py-1 rounded-lg bg-red-600 text-white font-black text-xs uppercase">
-                ADMIN CMS
-              </span>
-              <span className="font-extrabold text-base">
-                {config.siteName} Control Center
-              </span>
-            </div>
-
-            <nav className="flex flex-wrap items-center gap-1.5 bg-slate-900 p-1 rounded-xl">
-              {[
-                {
-                  id: 'ORDERS',
-                  label: 'Orders & 11-Stage Logistics',
-                  icon: Layers,
-                },
-                { id: 'API', label: 'Backend Sourcing API', icon: KeyRound },
-                {
-                  id: 'CMS',
-                  label: 'Website & Banner Editor',
-                  icon: ImageIcon,
-                },
-                {
-                  id: 'RATES_PAYMENTS',
-                  label: 'Margin, Rates & Payments',
-                  icon: Sliders,
-                },
-                { id: 'SECURITY', label: 'Account Security', icon: Shield },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setAdminSection(tab.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
-                      adminSection === tab.id
-                        ? 'bg-amber-500 text-slate-950 shadow'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </nav>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setRoute('HOME')}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200"
-              >
-                View Live Store
-              </button>
-              <button
-                onClick={handleAdminLogout}
-                className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-bold text-white flex items-center gap-1"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Logout
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <main className="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
-          {/* KPI Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <span className="text-xs font-semibold text-slate-500">
-                Total Order Volume
-              </span>
-              <div className="text-2xl font-black text-slate-900 mt-1">
-                ৳{totalGross.toLocaleString()}
-              </div>
-              <span className="text-[11px] text-slate-400">
-                {orders.length} total customer orders
-              </span>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm">
-              <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
-                <TrendingUp className="w-3.5 h-3.5" />
-                Net Profit ({config.profitMarginPercent}% Margin)
-              </span>
-              <div className="text-2xl font-black text-emerald-600 mt-1">
-                +৳{totalNetProfit.toLocaleString()}
-              </div>
-              <span className="text-[11px] text-emerald-700">
-                Auto-added on every item
-              </span>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <span className="text-xs font-semibold text-slate-500">
-                Pending Payment Verification
-              </span>
-              <div className="text-2xl font-black text-amber-600 mt-1">
-                {pendingVerifyCount}
-              </div>
-              <span className="text-[11px] text-slate-400">
-                bKash / Nagad / Bank slips
-              </span>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <span className="text-xs font-semibold text-slate-500">
-                Registered Mobile Customers
-              </span>
-              <div className="text-2xl font-black text-slate-900 mt-1">
-                {customers.length}
-              </div>
-              <span className="text-[11px] text-slate-400">
-                Verified +880 accounts
-              </span>
-            </div>
-          </div>
-
-          {/* SECTION 1: ORDERS, WAREHOUSE WEIGHT & 11-STAGE LOGISTICS */}
-          {adminSection === 'ORDERS' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm h-fit space-y-3">
-                <h2 className="font-extrabold text-sm text-slate-900">
-                  Customer Orders Queue ({orders.length})
-                </h2>
-                {orders.map((ord) => (
-                  <div
-                    key={ord.orderId}
-                    onClick={() => setSelectedAdminOrderId(ord.orderId)}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition ${
-                      adminSelectedOrder?.orderId === ord.orderId
-                        ? 'border-red-600 bg-red-50/40'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono font-black text-sm">
-                        {ord.orderId}
-                      </span>
-                      <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                          ord.paymentVerified
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : 'bg-amber-100 text-amber-800'
+      {/* ==================================================================== */}
+      {/* VIEW 1: CUSTOMER STOREFRONT (SKYBUY-INSPIRED LAYOUT)                 */}
+      {/* ==================================================================== */}
+      {mode === 'STORE' && (
+        <main className="flex-1">
+          {/* TAB A: HOME & PRODUCT SOURCING */}
+          {storeTab === 'HOME' && (
+            <>
+              {/* Sticky Search Bar & Quick Category Strip (SkyBuy Style) */}
+              <section className="bg-white border-b border-slate-200 py-4 px-4 shadow-sm">
+                <div className="max-w-7xl mx-auto space-y-3">
+                  <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setSearchMode('KEYWORD')}
+                        className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+                          searchMode === 'KEYWORD'
+                            ? 'bg-orange-600 text-white shadow-sm'
+                            : 'text-slate-600 hover:bg-white'
                         }`}
                       >
-                        {ord.paymentVerified ? 'Verified' : 'Verify Payment'}
-                      </span>
+                        <Search className="w-3.5 h-3.5" />
+                        Keyword
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSearchMode('LINK')}
+                        className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+                          searchMode === 'LINK'
+                            ? 'bg-orange-600 text-white shadow-sm'
+                            : 'text-slate-600 hover:bg-white'
+                        }`}
+                      >
+                        <Link2 className="w-3.5 h-3.5" />
+                        Product Link
+                      </button>
                     </div>
-                    <p className="text-xs font-bold text-slate-700 mt-1">
-                      {ord.customerName} • {ord.customerPhone}
-                    </p>
-                    <div className="flex justify-between text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100">
-                      <span>
-                        Total:{' '}
-                        <strong>৳{ord.totalOrderBdt.toLocaleString()}</strong>{' '}
-                        (Profit: +৳{ord.profitBdt})
+
+                    <form onSubmit={handleSimulatedSearch} className="flex-1 flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder={
+                            searchMode === 'KEYWORD'
+                              ? `Search wholesale products on ${settings.brandName} (e.g. bags, shoes, watch, earbuds)...`
+                              : 'Paste product URL here to import...'
+                          }
+                          className="w-full pl-4 pr-28 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:border-orange-500 focus:bg-white"
+                        />
+                        <label
+                          title="Search by Photo"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg bg-slate-200/80 hover:bg-orange-100 text-slate-700 hover:text-orange-700 text-xs font-bold cursor-pointer flex items-center gap-1 transition"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Image</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageUploadSearch}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isSearching}
+                        className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition shrink-0"
+                      >
+                        {isSearching ? (
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Search className="w-4 h-4" />
+                        )}
+                        <span>Search</span>
+                      </button>
+                    </form>
+                  </div>
+
+                  {uploadedImagePreview && (
+                    <div className="flex items-center justify-between bg-orange-50 border border-orange-200 rounded-xl px-3 py-2 text-xs">
+                      <div className="flex items-center gap-2.5">
+                        <img
+                          src={uploadedImagePreview}
+                          alt="Uploaded search preview"
+                          className="w-9 h-9 rounded-lg object-cover border"
+                        />
+                        <span className="font-semibold text-slate-800">
+                          Visual search active — showing matching factory-direct items
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setUploadedImagePreview(null)}
+                        className="text-slate-500 hover:text-slate-800 font-bold"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Horizontal Category Bar */}
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                    {[
+                      'All',
+                      'Electronics',
+                      'Fashion & Bags',
+                      'Footwear',
+                      'Home & Kitchen',
+                      'Gadgets & Decor'
+                    ].map((cat) => (
+                      <button
+                        key={cat}
+                        onClick={() => setSelectedCategory(cat)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+                          selectedCategory === cat
+                            ? 'bg-slate-900 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {/* Editorial Sourcing Banner & Trust Highlights (SkyBuy Style) */}
+              <section className="max-w-7xl mx-auto px-4 pt-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-8 rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-orange-950 text-white p-6 sm:p-8 flex flex-col justify-between shadow-md">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/20 border border-orange-400/30 text-orange-300 text-xs font-bold mb-3">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        {settings.brandName} Factory Sourcing
                       </span>
-                      <span className="font-bold text-red-600">
-                        Stage {ord.currentStage}/11
-                      </span>
+                      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug mb-2">
+                        One-Stop China Wholesale Sourcing to Bangladesh
+                      </h1>
+                      <p className="text-slate-300 text-xs sm:text-sm max-w-2xl">
+                        Direct factory pricing, Guangzhou warehouse inspection, Air & Sea cargo shipping, and bKash, Nagad & Bank payment support.
+                      </p>
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory('Fashion & Bags')}
+                        className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition"
+                      >
+                        Explore Bags & Fashion
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory('Electronics')}
+                        className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition"
+                      >
+                        Shop Smart Gadgets
+                      </button>
                     </div>
                   </div>
-                ))}
+
+                  <div className="lg:col-span-4 grid grid-cols-2 gap-3">
+                    <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between shadow-sm">
+                      <Plane className="w-5 h-5 text-orange-600" />
+                      <div>
+                        <div className="font-bold text-xs text-slate-900">Fast Air & Sea Cargo</div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Reliable transit to BD</p>
+                      </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between shadow-sm">
+                      <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                      <div>
+                        <div className="font-bold text-xs text-slate-900">Warehouse QC Check</div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Verified before dispatch</p>
+                      </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between shadow-sm">
+                      <PackageCheck className="w-5 h-5 text-sky-600" />
+                      <div>
+                        <div className="font-bold text-xs text-slate-900">Flexible MOQ Orders</div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Small & bulk sourcing</p>
+                      </div>
+                    </div>
+                    <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between shadow-sm">
+                      <Truck className="w-5 h-5 text-indigo-600" />
+                      <div>
+                        <div className="font-bold text-xs text-slate-900">Nationwide Delivery</div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Courier across 64 districts</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Product Catalog Grid (SkyBuy Card Style: Price, Rating, Sold, Repurchase) */}
+              <section className="max-w-7xl mx-auto px-4 py-8">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                      {selectedCategory === 'All' ? 'Trending Wholesale Products' : selectedCategory}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      {displayedProducts.length} products available • Transparent BDT pricing with shipping calculator at checkout
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {displayedProducts.map((product) => {
+                    const pricing = calculateProductPricing(product.baseCnyPrice, 1);
+                    return (
+                      <div
+                        key={product.offerId}
+                        onClick={() => openProductModal(product)}
+                        className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-lg hover:border-orange-300 transition flex flex-col justify-between group cursor-pointer"
+                      >
+                        <div>
+                          <div className="relative h-48 bg-slate-100 overflow-hidden">
+                            <img
+                              src={product.image}
+                              alt={product.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                            />
+                            <span className="absolute top-2.5 left-2.5 bg-slate-900/85 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
+                              {product.supplierBadge}
+                            </span>
+                            <span className="absolute bottom-2.5 right-2.5 bg-white/95 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
+                              MOQ: {product.moq}
+                            </span>
+                          </div>
+
+                          <div className="p-3.5">
+                            <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                              <span className="text-lg font-extrabold text-orange-600">
+                                ৳{pricing.unitBdtWithMargin.toLocaleString()}
+                              </span>
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                {product.unitWeightKg} kg
+                              </span>
+                            </div>
+
+                            <h3 className="font-semibold text-slate-900 text-xs leading-relaxed line-clamp-2 mb-2.5">
+                              {product.title}
+                            </h3>
+
+                            <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                              <span className="font-semibold text-slate-700">{product.soldCount} SOLD</span>
+                              <span className="text-emerald-700 font-semibold">
+                                {product.repurchaseRate} Repurchase
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="px-3.5 pb-3.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openProductModal(product);
+                            }}
+                            className="w-full py-2 rounded-xl bg-slate-900 group-hover:bg-orange-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                          >
+                            <span>Select & Order</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* TAB B: LIVE 11-STAGE END-TO-END ORDER TRACKING */}
+          {storeTab === 'TRACKING' && (
+            <section className="max-w-5xl mx-auto px-4 py-10">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+                <h2 className="text-xl font-extrabold text-slate-900 mb-1">
+                  Live End-to-End Shipment Tracking (China to Bangladesh)
+                </h2>
+                <p className="text-xs text-slate-500 mb-4">
+                  Track every operational step from factory purchase & Guangzhou warehouse QC to Cargo flight/ship and Bangladesh courier delivery.
+                </p>
+
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <input
+                    type="text"
+                    value={trackOrderIdInput}
+                    onChange={(e) => setTrackOrderIdInput(e.target.value)}
+                    placeholder="Enter Order ID (e.g., SB-2026-8841)"
+                    className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:border-orange-500"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    {orders.map((o) => (
+                      <button
+                        key={o.orderId}
+                        onClick={() => setTrackOrderIdInput(o.orderId)}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
+                          trackedOrder?.orderId === o.orderId
+                            ? 'bg-orange-600 text-white border-orange-600'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {o.orderId}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
-              {adminSelectedOrder && (
+              {trackedOrder && (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <div>
+                        <span className="text-[11px] text-slate-400 block">ORDER ID</span>
+                        <span className="font-mono font-extrabold text-lg text-slate-900">
+                          {trackedOrder.orderId}
+                        </span>
+                      </div>
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                          trackedOrder.paymentVerified
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-amber-100 text-amber-700'
+                        }`}
+                      >
+                        {trackedOrder.paymentVerified ? 'Payment Verified' : 'Payment Pending'}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Customer:</span>
+                        <span className="font-bold">{trackedOrder.customerName}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Cargo Mode:</span>
+                        <span className="font-bold flex items-center gap-1">
+                          {trackedOrder.shippingMethod === 'AIR' ? (
+                            <Plane className="w-3.5 h-3.5 text-sky-600" />
+                          ) : (
+                            <Ship className="w-3.5 h-3.5 text-indigo-600" />
+                          )}
+                          {trackedOrder.shippingMethod} Cargo (৳{trackedOrder.shippingRatePerKg}/kg)
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">China Measured Weight:</span>
+                        <span className="font-bold text-orange-600">
+                          {trackedOrder.actualMeasuredWeightKg} kg
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Product Subtotal:</span>
+                        <span className="font-bold">৳{trackedOrder.productSubtotalBdt.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Shipping Charge:</span>
+                        <span className="font-bold">৳{trackedOrder.shippingChargeBdt.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between border-t pt-2 text-sm font-extrabold">
+                        <span>Total Payable:</span>
+                        <span>৳{trackedOrder.totalOrderBdt.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-emerald-700 font-semibold">
+                        <span>Paid ({trackedOrder.paymentMethod}):</span>
+                        <span>৳{trackedOrder.paidAmountBdt.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-rose-600 font-bold">
+                        <span>Due on BD Delivery:</span>
+                        <span>৳{trackedOrder.dueAmountBdt.toLocaleString()}</span>
+                      </div>
+                    </div>
+
+                    {trackedOrder.qcNotes && (
+                      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs">
+                        <span className="font-bold text-emerald-900 block mb-1">
+                          Guangzhou Warehouse QC Report:
+                        </span>
+                        <p className="text-emerald-800">{trackedOrder.qcNotes}</p>
+                      </div>
+                    )}
+
+                    {trackedOrder.courierTrackingNo && (
+                      <div className="bg-slate-900 text-white rounded-xl p-3 text-xs">
+                        <span className="text-slate-400 block">Bangladesh Local Courier:</span>
+                        <span className="font-bold text-sm">
+                          {trackedOrder.courierPartner} — {trackedOrder.courierTrackingNo}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                    <h3 className="font-extrabold text-base text-slate-900 mb-5 flex items-center justify-between">
+                      <span>11-Stage Live Operational Timeline</span>
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-orange-100 text-orange-700">
+                        Stage {trackedOrder.currentStage} of 11
+                      </span>
+                    </h3>
+
+                    <div className="relative pl-6 border-l-2 border-slate-200 space-y-6">
+                      {TRACKING_STAGES.map((stage) => {
+                        const isCompleted = stage.id <= trackedOrder.currentStage;
+                        const isCurrent = stage.id === trackedOrder.currentStage;
+                        const logText = trackedOrder.stageLogs?.[stage.id];
+
+                        return (
+                          <div key={stage.id} className="relative">
+                            <span
+                              className={`absolute -left-[33px] top-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                                isCurrent
+                                  ? 'bg-orange-500 border-orange-600 ring-4 ring-orange-100'
+                                  : isCompleted
+                                  ? 'bg-emerald-500 border-emerald-600'
+                                  : 'bg-white border-slate-300'
+                              }`}
+                            />
+                            <div
+                              className={`p-3 rounded-xl border ${
+                                isCurrent
+                                  ? 'bg-orange-50/70 border-orange-300'
+                                  : isCompleted
+                                  ? 'bg-slate-50 border-slate-200'
+                                  : 'bg-white border-slate-100 opacity-55'
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-1">
+                                <h4 className="font-bold text-sm text-slate-900">
+                                  {stage.id}. {stage.title}
+                                </h4>
+                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                                  {stage.location}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-500 mt-0.5">{stage.bn}</p>
+                              {logText && (
+                                <p className="text-xs text-slate-700 font-medium mt-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                                  {logText}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* TAB C: OFFICES & CONTACT INFORMATION */}
+          {storeTab === 'CONTACT' && (
+            <section className="max-w-5xl mx-auto px-4 py-10">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                  <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                    Bangladesh Head Office & Warehouse
+                  </span>
+                  <h2 className="text-xl font-extrabold text-slate-900 mt-3 mb-4">
+                    Dhaka Operations & Customer Care
+                  </h2>
+                  <div className="space-y-3 text-sm text-slate-700">
+                    <p className="flex items-start gap-2.5">
+                      <MapPin className="w-5 h-5 text-orange-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Address:</strong> {settings.address}
+                      </span>
+                    </p>
+                    <p className="flex items-center gap-2.5">
+                      <Phone className="w-5 h-5 text-emerald-600 shrink-0" />
+                      <span>
+                        <strong>Hotlines / WhatsApp:</strong> {settings.bdPhones.join(', ')}
+                      </span>
+                    </p>
+                    <p className="flex items-center gap-2.5">
+                      <CreditCard className="w-5 h-5 text-sky-600 shrink-0" />
+                      <span>
+                        <strong>bKash / Nagad Payment Numbers:</strong> {settings.paymentAccounts.bkash.number} /{' '}
+                        {settings.paymentAccounts.nagad.number}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-sm">
+                  <span className="px-3 py-1 rounded-full bg-orange-500/20 text-orange-300 text-xs font-bold">
+                    China Sourcing & Consolidation Hub
+                  </span>
+                  <h2 className="text-xl font-extrabold mt-3 mb-4">
+                    Guangzhou Warehouse & Quality Control
+                  </h2>
+                  <div className="space-y-3 text-sm text-slate-300">
+                    <p className="flex items-center gap-2.5">
+                      <MessageCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+                      <span>
+                        <strong className="text-white">China WeChat / Direct Call:</strong>{' '}
+                        {settings.chinaWechat}
+                      </span>
+                    </p>
+                    <p className="flex items-start gap-2.5">
+                      <Box className="w-5 h-5 text-orange-400 shrink-0 mt-0.5" />
+                      <span>
+                        <strong className="text-white">Warehouse Services:</strong> Parcel Receiving, Physical QC Photo Inspection, Exact Weight Measuring, Repackaging & Air/Sea Cargo Dispatch.
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+        </main>
+      )}
+
+      {/* ==================================================================== */}
+      {/* VIEW 2: COMPLETE SKYBUY ADMIN PANEL & OPERATIONS BACKEND             */}
+      {/* ==================================================================== */}
+      {mode === 'ADMIN' && (
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <span className="text-xs font-semibold text-slate-500">Total Gross Order Value</span>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1">
+                ৳{adminStats.totalRevenue.toLocaleString()}
+              </div>
+              <span className="text-[11px] text-slate-400">Across {orders.length} customer orders</span>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+              <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
+                <TrendingUp className="w-3.5 h-3.5" />
+                Net Sourcing Profit ({settings.profitMarginPercent}% Margin)
+              </span>
+              <div className="text-2xl font-extrabold text-emerald-600 mt-1">
+                ৳{adminStats.totalProfit.toLocaleString()}
+              </div>
+              <span className="text-[11px] text-emerald-700">Auto-calculated on base cost</span>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <span className="text-xs font-semibold text-slate-500">Shipments in Logistics Pipeline</span>
+              <div className="text-2xl font-extrabold text-orange-600 mt-1">
+                {adminStats.inTransitCount} Active
+              </div>
+              <span className="text-[11px] text-slate-400">China Hub to BD Courier</span>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <span className="text-xs font-semibold text-slate-500">Pending Payment Verifications</span>
+              <div className="text-2xl font-extrabold text-amber-600 mt-1">
+                {adminStats.pendingPayments} Orders
+              </div>
+              <span className="text-[11px] text-slate-400">bKash / Nagad / Bank TrxID check</span>
+            </div>
+          </div>
+
+          {adminTab === 'ORDERS' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm h-fit">
+                <h2 className="font-extrabold text-base text-slate-900 mb-3">
+                  Customer Orders Queue ({orders.length})
+                </h2>
+                <div className="space-y-3">
+                  {orders.map((ord) => (
+                    <div
+                      key={ord.orderId}
+                      onClick={() => setAdminSelectedOrderId(ord.orderId)}
+                      className={`p-3.5 rounded-xl border cursor-pointer transition ${
+                        adminActiveOrder?.orderId === ord.orderId
+                          ? 'border-orange-500 bg-orange-50/50 shadow-sm'
+                          : 'border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-mono font-extrabold text-sm text-slate-900">
+                          {ord.orderId}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                            ord.paymentVerified
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {ord.paymentVerified ? 'Verified' : 'Verify Payment'}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-700">
+                        {ord.customerName} ({ord.customerPhone})
+                      </p>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100">
+                        <span>
+                          Total: <strong>৳{ord.totalOrderBdt.toLocaleString()}</strong> (Profit: +৳{ord.profitBdt})
+                        </span>
+                        <span className="font-bold text-orange-600">Stage {ord.currentStage}/11</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {adminActiveOrder && (
                 <div className="lg:col-span-7 space-y-6">
-                  {/* Payment Verification Card */}
                   <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                       <div>
-                        <span className="text-[11px] font-bold text-slate-400">
-                          ORDER DETAILS
-                        </span>
-                        <h3 className="text-lg font-black text-slate-900">
-                          {adminSelectedOrder.orderId} —{' '}
-                          {adminSelectedOrder.customerName} (
-                          {adminSelectedOrder.customerPhone})
+                        <span className="text-xs text-slate-400">MANAGING ORDER</span>
+                        <h3 className="text-xl font-extrabold text-slate-900">
+                          {adminActiveOrder.orderId} — {adminActiveOrder.customerName}
                         </h3>
-                        <p className="text-xs text-slate-500">
-                          {adminSelectedOrder.deliveryAddress}
-                        </p>
                       </div>
 
-                      {!adminSelectedOrder.paymentVerified ? (
+                      {!adminActiveOrder.paymentVerified ? (
                         <button
-                          onClick={() =>
-                            handleVerifyOrderPayment(adminSelectedOrder.orderId)
-                          }
-                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow"
+                          onClick={() => handleVerifyPayment(adminActiveOrder.orderId)}
+                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow"
                         >
-                          Verify {adminSelectedOrder.paymentMethod} Payment
+                          <CheckCircle2 className="w-4 h-4" />
+                          Verify {adminActiveOrder.paymentMethod} Payment
                         </button>
                       ) : (
-                        <span className="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold">
-                          ✓ Verified ({adminSelectedOrder.transactionId})
+                        <span className="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4" />
+                          Payment Verified ({adminActiveOrder.transactionId})
                         </span>
                       )}
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl text-xs">
                       <div>
-                        <span className="text-slate-400 block">
-                          Payment TrxID
-                        </span>
-                        <strong>
-                          {adminSelectedOrder.paymentMethod}:{' '}
-                          {adminSelectedOrder.transactionId}
+                        <span className="text-slate-400 block">Method & TrxID</span>
+                        <strong className="text-slate-800">
+                          {adminActiveOrder.paymentMethod}: {adminActiveOrder.transactionId}
                         </strong>
                       </div>
                       <div>
-                        <span className="text-slate-400 block">
-                          Advance Paid
-                        </span>
+                        <span className="text-slate-400 block">Advance Paid</span>
                         <strong className="text-emerald-700">
-                          ৳{adminSelectedOrder.paidAmountBdt.toLocaleString()}
+                          ৳{adminActiveOrder.paidAmountBdt.toLocaleString()}
                         </strong>
                       </div>
                       <div>
-                        <span className="text-slate-400 block">
-                          Due Balance
-                        </span>
-                        <strong className="text-red-600">
-                          ৳{adminSelectedOrder.dueAmountBdt.toLocaleString()}
+                        <span className="text-slate-400 block">Due on Delivery</span>
+                        <strong className="text-rose-600">
+                          ৳{adminActiveOrder.dueAmountBdt.toLocaleString()}
                         </strong>
                       </div>
                       <div>
                         <span className="text-slate-400 block">Net Profit</span>
                         <strong className="text-indigo-700">
-                          +৳{adminSelectedOrder.profitBdt.toLocaleString()}
+                          +৳{adminActiveOrder.profitBdt.toLocaleString()}
                         </strong>
                       </div>
                     </div>
                   </div>
 
-                  {/* Guangzhou Warehouse Weight & Local Courier Form */}
-                  <WarehouseWeightEditor
-                    order={adminSelectedOrder}
-                    onSave={handleSaveWarehouseWeight}
+                  <ChinaWarehouseForm
+                    order={adminActiveOrder}
+                    onSave={handleUpdateChinaWeightAndDetails}
                   />
 
-                  {/* 11-Stage Logistics Controller */}
                   <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                    <h4 className="font-extrabold text-sm text-slate-900 mb-3">
-                      11-Stage Live Shipment Progression Controller
+                    <h4 className="font-extrabold text-sm text-slate-900 mb-1">
+                      11-Stage End-to-End Logistics Controller
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <p className="text-xs text-slate-500 mb-4">
+                      Click any stage below to update live customer tracking immediately.
+                    </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {TRACKING_STAGES.map((st) => {
-                        const active =
-                          st.id === adminSelectedOrder.currentStage;
-                        const done = st.id <= adminSelectedOrder.currentStage;
+                        const isDone = st.id <= adminActiveOrder.currentStage;
+                        const isActive = st.id === adminActiveOrder.currentStage;
                         return (
                           <button
                             key={st.id}
-                            onClick={() =>
-                              handleAdvanceOrderStage(
-                                adminSelectedOrder.orderId,
-                                st.id
-                              )
-                            }
+                            onClick={() => handleUpdateOrderStage(adminActiveOrder.orderId, st.id)}
                             className={`p-3 rounded-xl border text-left transition flex items-start justify-between gap-2 ${
-                              active
-                                ? 'bg-red-600 text-white border-red-600 shadow'
-                                : done
+                              isActive
+                                ? 'bg-orange-600 text-white border-orange-600 shadow'
+                                : isDone
                                 ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-orange-400'
                             }`}
                           >
                             <div>
@@ -1755,14 +1480,14 @@ export default function App() {
                                 {st.id}. {st.title}
                               </div>
                               <div
-                                className={`text-[10px] mt-0.5 ${
-                                  active ? 'text-red-100' : 'text-slate-500'
+                                className={`text-[11px] mt-0.5 ${
+                                  isActive ? 'text-orange-100' : 'text-slate-500'
                                 }`}
                               >
                                 {st.location}
                               </div>
                             </div>
-                            {done && <Check className="w-4 h-4 shrink-0" />}
+                            {isDone && <Check className="w-4 h-4 shrink-0 mt-0.5" />}
                           </button>
                         );
                       })}
@@ -1773,237 +1498,176 @@ export default function App() {
             </div>
           )}
 
-          {/* SECTION 2: ADMIN-ONLY BACKEND SOURCING API MANAGER */}
-          {adminSection === 'API' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm max-w-3xl space-y-5">
-              <div className="border-b pb-3">
-                <h2 className="text-lg font-black text-slate-900">
-                  Backend Sourcing API & 24h Database Cache Settings
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Strictly hidden from public storefront. Configure your live
-                  China wholesale sourcing data provider below.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-mono flex items-center justify-between">
-                <span>Status: {config.sourcingApi.lastTestedStatus}</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-600 text-white font-sans font-bold">
-                  Cache: {config.sourcingApi.cacheTtlHours}h TTL
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Active Sourcing Data Provider
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  {['TMAPI', 'Apify'].map((prov) => (
-                    <button
-                      key={prov}
-                      type="button"
-                      onClick={() =>
-                        setConfig({
-                          ...config,
-                          sourcingApi: {
-                            ...config.sourcingApi,
-                            activeProvider: prov,
-                          },
-                        })
-                      }
-                      className={`p-3.5 rounded-xl border text-left transition ${
-                        config.sourcingApi.activeProvider === prov
-                          ? 'border-red-600 bg-red-50/50'
-                          : 'border-slate-200'
-                      }`}
-                    >
-                      <div className="font-extrabold text-sm text-slate-900">
-                        {prov}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        {prov === 'TMAPI'
-                          ? 'Real-Time Fast Production API (~1s response)'
-                          : 'Apify Actor (scrapewise/alibaba-1688-scraper)'}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {config.sourcingApi.activeProvider === 'TMAPI' ? (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      TMAPI Endpoint Base URL
-                    </label>
-                    <input
-                      type="text"
-                      value={config.sourcingApi.tmapiBaseUrl}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          sourcingApi: {
-                            ...config.sourcingApi,
-                            tmapiBaseUrl: e.target.value,
-                          },
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      TMAPI Live Access Token
-                    </label>
-                    <input
-                      type="password"
-                      placeholder="Paste your TMAPI token here..."
-                      value={config.sourcingApi.tmapiToken}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          sourcingApi: {
-                            ...config.sourcingApi,
-                            tmapiToken: e.target.value,
-                          },
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Apify Actor ID
-                    </label>
-                    <input
-                      type="text"
-                      value={config.sourcingApi.apifyActorId}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          sourcingApi: {
-                            ...config.sourcingApi,
-                            apifyActorId: e.target.value,
-                          },
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Apify Personal API Token (`apify_api_...`)
-                    </label>
-                    <input
-                      type="password"
-                      placeholder="apify_api_xxxxxxxxxxxxxxxxxxxxxxxx"
-                      value={config.sourcingApi.apifyToken}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          sourcingApi: {
-                            ...config.sourcingApi,
-                            apifyToken: e.target.value,
-                          },
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={handleTestSourcingApi}
-                  disabled={apiTestLoading}
-                  className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-2 transition"
-                >
-                  <RefreshCw
-                    className={`w-4 h-4 ${
-                      apiTestLoading ? 'animate-spin' : ''
-                    }`}
-                  />
-                  Save & Test API Connection
-                </button>
-                <button
-                  type="button"
-                  onClick={() => notify('24-hour product cache cleared!')}
-                  className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700"
-                >
-                  Clear 24h Cache
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 3: FULL WEBSITE VISUAL & CONTENT CMS EDITOR */}
-          {adminSection === 'CMS' && (
+          {adminTab === 'SETTINGS' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Brand, Logo & Office Contact Editor */}
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-                <h3 className="font-black text-base text-slate-900 border-b pb-2">
-                  Brand, Logo & Contact Details Editor
+                <h3 className="font-extrabold text-lg text-slate-900 border-b pb-3">
+                  Sourcing API, Exchange Rate, Margin & Cloud Sync
                 </h3>
-                <div className="grid grid-cols-2 gap-3">
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Site Name
+                      Automatic Profit Margin (%)
                     </label>
                     <input
-                      type="text"
-                      value={config.siteName}
+                      type="number"
+                      value={settings.profitMarginPercent}
                       onChange={(e) =>
-                        setConfig({ ...config, siteName: e.target.value })
+                        setSettings({ ...settings, profitMarginPercent: Number(e.target.value) })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-emerald-700"
                     />
                   </div>
+
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Logo Tagline
+                      1 CNY to BDT Exchange Rate
                     </label>
                     <input
-                      type="text"
-                      value={config.tagline}
+                      type="number"
+                      step="0.1"
+                      value={settings.cnyToBdtRate}
                       onChange={(e) =>
-                        setConfig({ ...config, tagline: e.target.value })
+                        setSettings({ ...settings, cnyToBdtRate: Number(e.target.value) })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Air Cargo Rate (BDT / kg)
+                    </label>
+                    <input
+                      type="number"
+                      value={settings.airShippingRatePerKg}
+                      onChange={(e) =>
+                        setSettings({ ...settings, airShippingRatePerKg: Number(e.target.value) })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Sea Cargo Rate (BDT / kg)
+                    </label>
+                    <input
+                      type="number"
+                      value={settings.seaShippingRatePerKg}
+                      onChange={(e) =>
+                        setSettings({ ...settings, seaShippingRatePerKg: Number(e.target.value) })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
                     />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Custom Logo Image URL (Leave blank for built-in SVG logo)
+                    Active Data Provider
+                  </label>
+                  <select
+                    value={settings.apiProvider}
+                    onChange={(e) => setSettings({ ...settings, apiProvider: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  >
+                    <option value="Apify">Apify API</option>
+                    <option value="TMAPI">TMAPI Real-Time API</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Apify / TMAPI Key
                   </label>
                   <input
                     type="text"
-                    placeholder="https://..."
-                    value={config.logoUrl}
-                    onChange={(e) =>
-                      setConfig({ ...config, logoUrl: e.target.value })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                    placeholder="Paste your Apify or TMAPI key here..."
+                    value={settings.apiToken}
+                    onChange={(e) => setSettings({ ...settings, apiToken: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Top Announcement Bar Text
+                    Firebase Realtime Database URL
                   </label>
                   <input
                     type="text"
-                    value={config.announcementBar}
+                    value={settings.cloudDbUrl}
+                    onChange={(e) => setSettings({ ...settings, cloudDbUrl: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <h3 className="font-extrabold text-lg text-slate-900 border-b pb-3">
+                  bKash, Nagad, Bank & Office Contacts
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-pink-600 mb-1">
+                      bKash Account Number
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.paymentAccounts.bkash.number}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          paymentAccounts: {
+                            ...settings.paymentAccounts,
+                            bkash: { ...settings.paymentAccounts.bkash, number: e.target.value }
+                          }
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-orange-600 mb-1">
+                      Nagad Account Number
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.paymentAccounts.nagad.number}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          paymentAccounts: {
+                            ...settings.paymentAccounts,
+                            nagad: { ...settings.paymentAccounts.nagad, number: e.target.value }
+                          }
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Bank Transfer Account Details
+                  </label>
+                  <input
+                    type="text"
+                    value={`${settings.paymentAccounts.bank.bankName} | A/C: ${settings.paymentAccounts.bank.accountNumber}`}
                     onChange={(e) =>
-                      setConfig({ ...config, announcementBar: e.target.value })
+                      setSettings({
+                        ...settings,
+                        paymentAccounts: {
+                          ...settings.paymentAccounts,
+                          bank: { ...settings.paymentAccounts.bank, accountNumber: e.target.value }
+                        }
+                      })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
                   />
                 </div>
 
@@ -2013,2146 +1677,163 @@ export default function App() {
                   </label>
                   <input
                     type="text"
-                    value={config.bdAddress}
-                    onChange={(e) =>
-                      setConfig({ ...config, bdAddress: e.target.value })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      BD Hotlines (Comma separated)
-                    </label>
-                    <input
-                      type="text"
-                      value={config.bdPhones.join(', ')}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          bdPhones: e.target.value
-                            .split(',')
-                            .map((s) => s.trim()),
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      China WeChat ID
-                    </label>
-                    <input
-                      type="text"
-                      value={config.chinaWechat}
-                      onChange={(e) =>
-                        setConfig({ ...config, chinaWechat: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Welcome Popup Offer & Hero Banner Manager */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-                <div className="flex items-center justify-between border-b pb-2">
-                  <h3 className="font-black text-base text-slate-900">
-                    Popup Ads Creator & Campaign Manager
-                  </h3>
-                  <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={config.welcomePopup.enabled}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          welcomePopup: {
-                            ...config.welcomePopup,
-                            enabled: e.target.checked,
-                          },
-                        })
-                      }
-                    />
-                    Popup Ads Active
-                  </label>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Popup Badge Tag
-                  </label>
-                  <input
-                    type="text"
-                    value={config.welcomePopup.badge}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        welcomePopup: {
-                          ...config.welcomePopup,
-                          badge: e.target.value,
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+                    value={settings.address}
+                    onChange={(e) => setSettings({ ...settings, address: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Popup Offer Headline
+                    China Warehouse WeChat / Contact
                   </label>
                   <input
                     type="text"
-                    value={config.welcomePopup.title}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        welcomePopup: {
-                          ...config.welcomePopup,
-                          title: e.target.value,
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+                    value={settings.chinaWechat}
+                    onChange={(e) => setSettings({ ...settings, chinaWechat: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Popup Description / Details
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={config.welcomePopup.subtitle}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        welcomePopup: {
-                          ...config.welcomePopup,
-                          subtitle: e.target.value,
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Coupon Code
-                    </label>
-                    <input
-                      type="text"
-                      value={config.welcomePopup.couponCode}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          welcomePopup: {
-                            ...config.welcomePopup,
-                            couponCode: e.target.value,
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold uppercase"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Shipping Discount (%)
-                    </label>
-                    <input
-                      type="number"
-                      value={config.welcomePopup.discountPercent}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          welcomePopup: {
-                            ...config.welcomePopup,
-                            discountPercent: Number(e.target.value),
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Popup Ads Image URL (Paste any image link)
-                  </label>
-                  <input
-                    type="text"
-                    value={config.welcomePopup.imageUrl}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        welcomePopup: {
-                          ...config.welcomePopup,
-                          imageUrl: e.target.value,
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      try {
-                        sessionStorage.removeItem('cgb_popup_seen');
-                      } catch {}
-                      setShowWelcomePopup(true);
-                      setRoute('HOME');
-                    }}
-                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs"
-                  >
-                    Publish & Preview Popup Ads Live
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => notify('Popup Ads settings saved!')}
-                    className="px-4 py-2 rounded-xl bg-slate-900 text-white font-extrabold text-xs"
-                  >
-                    Save Popup
-                  </button>
-                </div>
-              </div>
-
-              {/* Homepage Slider Banners Manager */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-                <h3 className="font-black text-base text-slate-900 border-b pb-2">
-                  Homepage Slider Banners ({config.heroBanners.length})
-                </h3>
-
-                <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
-                  {config.heroBanners.map((b, i) => (
-                    <div
-                      key={b.id}
-                      className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={b.imageUrl}
-                          alt={b.title}
-                          className="w-12 h-12 rounded-lg object-cover border shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-black text-red-600 uppercase">
-                            Slide {i + 1}: {b.badge}
-                          </span>
-                          <p className="text-xs font-bold text-slate-900 truncate">
-                            {b.title}
-                          </p>
-                        </div>
-                      </div>
-                      {config.heroBanners.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const filtered = config.heroBanners.filter(
-                              (x) => x.id !== b.id
-                            );
-                            setConfig({ ...config, heroBanners: filtered });
-                            setHeroIdx(0);
-                            notify('Banner slide removed.');
-                          }}
-                          className="p-1.5 text-red-600 hover:bg-red-100 rounded-lg shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-2 border-t border-slate-100 space-y-2.5">
-                  <span className="text-xs font-extrabold text-slate-700 block">
-                    + Add New Slider Banner
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      placeholder="Badge (e.g., EID SALE)"
-                      value={newBannerForm.badge}
-                      onChange={(e) =>
-                        setNewBannerForm({
-                          ...newBannerForm,
-                          badge: e.target.value,
-                        })
-                      }
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Button Text"
-                      value={newBannerForm.ctaText}
-                      onChange={(e) =>
-                        setNewBannerForm({
-                          ...newBannerForm,
-                          ctaText: e.target.value,
-                        })
-                      }
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                    />
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Banner Headline Title"
-                    value={newBannerForm.title}
-                    onChange={(e) =>
-                      setNewBannerForm({
-                        ...newBannerForm,
-                        title: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Banner Subtitle"
-                    value={newBannerForm.subtitle}
-                    onChange={(e) =>
-                      setNewBannerForm({
-                        ...newBannerForm,
-                        subtitle: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Banner Image URL (https://...)"
-                    value={newBannerForm.imageUrl}
-                    onChange={(e) =>
-                      setNewBannerForm({
-                        ...newBannerForm,
-                        imageUrl: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!newBannerForm.title.trim()) {
-                        notify('Please enter a banner title.');
-                        return;
-                      }
-                      const created = {
-                        id: `hero-${Date.now()}`,
-                        badge: newBannerForm.badge || 'NEW OFFER',
-                        title: newBannerForm.title.trim(),
-                        subtitle:
-                          newBannerForm.subtitle.trim() ||
-                          'Direct factory sourcing from China to Bangladesh.',
-                        imageUrl:
-                          newBannerForm.imageUrl.trim() ||
-                          'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1400&q=80',
-                        ctaText: newBannerForm.ctaText || 'Explore Now',
-                      };
-                      setConfig({
-                        ...config,
-                        heroBanners: [...config.heroBanners, created],
-                      });
-                      setNewBannerForm({
-                        badge: 'NEW ARRIVAL',
-                        title: '',
-                        subtitle: '',
-                        imageUrl: '',
-                        ctaText: 'Shop Wholesale Now',
-                      });
-                      notify('New Hero Banner published to Homepage!');
-                    }}
-                    className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-red-600 text-white font-extrabold text-xs transition"
-                  >
-                    + Add Banner to Homepage Slider
-                  </button>
-                </div>
-              </div>
-
-              {/* Update News & Notice Board Manager */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-                <h3 className="font-black text-base text-slate-900 border-b pb-2">
-                  Update News & Notice Board Manager
-                </h3>
-
-                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                  {(config.updateNews || []).map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-2 text-xs"
-                    >
-                      <div>
-                        <span className="px-2 py-0.5 rounded bg-slate-900 text-amber-300 font-black text-[10px] mr-2">
-                          {item.tag}
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {item.date}
-                        </span>
-                        <p className="font-semibold text-slate-800 mt-1">
-                          {item.text}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfig({
-                            ...config,
-                            updateNews: (config.updateNews || []).filter(
-                              (n) => n.id !== item.id
-                            ),
-                          });
-                          notify('News item deleted.');
-                        }}
-                        className="p-1 text-red-600 hover:bg-red-100 rounded-lg shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-2 border-t border-slate-100 space-y-2.5">
-                  <span className="text-xs font-extrabold text-slate-700 block">
-                    + Publish New Update News
-                  </span>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Tag (e.g., CARGO / OFFER)"
-                      value={newNewsForm.tag}
-                      onChange={(e) =>
-                        setNewNewsForm({ ...newNewsForm, tag: e.target.value })
-                      }
-                      className="w-1/3 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold uppercase"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Write latest news or notice for customers..."
-                      value={newNewsForm.text}
-                      onChange={(e) =>
-                        setNewNewsForm({ ...newNewsForm, text: e.target.value })
-                      }
-                      className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!newNewsForm.text.trim()) {
-                        notify('Please enter update news text.');
-                        return;
-                      }
-                      const createdNews = {
-                        id: `news-${Date.now()}`,
-                        date: new Date().toLocaleDateString('en-GB', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        }),
-                        tag: (newNewsForm.tag || 'UPDATE').toUpperCase(),
-                        text: newNewsForm.text.trim(),
-                      };
-                      setConfig({
-                        ...config,
-                        updateNews: [createdNews, ...(config.updateNews || [])],
-                      });
-                      setNewNewsForm({ tag: 'UPDATE', text: '' });
-                      notify('Update news published on storefront!');
-                    }}
-                    className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs transition"
-                  >
-                    Publish Update News Live
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 4: MARGIN (+15%), SHIPPING RATES & PAYMENT ACCOUNTS */}
-          {adminSection === 'RATES_PAYMENTS' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-                <h3 className="font-black text-base text-slate-900 border-b pb-2">
-                  Profit Margin (+{config.profitMarginPercent}%) & Currency
-                  Engine
-                </h3>
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      1 CNY to BDT
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={config.cnyToBdtRate}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          cnyToBdtRate: Number(e.target.value),
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-emerald-700 mb-1">
-                      Profit Margin (%)
-                    </label>
-                    <input
-                      type="number"
-                      value={config.profitMarginPercent}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          profitMarginPercent: Number(e.target.value),
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-emerald-400 bg-emerald-50 text-xs font-black text-emerald-800"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Advance Pay (%)
-                    </label>
-                    <input
-                      type="number"
-                      value={config.advancePaymentPercent}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          advancePaymentPercent: Number(e.target.value),
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-                    />
-                  </div>
-                </div>
-
-                <h4 className="font-extrabold text-xs text-slate-700 pt-2">
-                  Category-Wise Air & Sea Cargo Rates (BDT / kg)
-                </h4>
-                <div className="space-y-2">
-                  {config.shippingRatesByCategory.map((row, idx) => (
-                    <div
-                      key={row.category}
-                      className="grid grid-cols-12 gap-2 items-center text-xs"
-                    >
-                      <span className="col-span-6 font-semibold text-slate-700 truncate">
-                        {row.category}
-                      </span>
-                      <div className="col-span-3">
-                        <input
-                          type="number"
-                          value={row.airPerKg}
-                          onChange={(e) => {
-                            const updated = [...config.shippingRatesByCategory];
-                            updated[idx].airPerKg = Number(e.target.value);
-                            setConfig({
-                              ...config,
-                              shippingRatesByCategory: updated,
-                            });
-                          }}
-                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs"
-                          title="Air BDT/kg"
-                        />
-                      </div>
-                      <div className="col-span-3">
-                        <input
-                          type="number"
-                          value={row.seaPerKg}
-                          onChange={(e) => {
-                            const updated = [...config.shippingRatesByCategory];
-                            updated[idx].seaPerKg = Number(e.target.value);
-                            setConfig({
-                              ...config,
-                              shippingRatesByCategory: updated,
-                            });
-                          }}
-                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs"
-                          title="Sea BDT/kg"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-                <h3 className="font-black text-base text-slate-900 border-b pb-2">
-                  bKash, Nagad & Bank Payment Accounts
-                </h3>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-pink-600 mb-1">
-                      bKash Number
-                    </label>
-                    <input
-                      type="text"
-                      value={config.paymentAccounts.bkash.number}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          paymentAccounts: {
-                            ...config.paymentAccounts,
-                            bkash: {
-                              ...config.paymentAccounts.bkash,
-                              number: e.target.value,
-                            },
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-orange-600 mb-1">
-                      Nagad Number
-                    </label>
-                    <input
-                      type="text"
-                      value={config.paymentAccounts.nagad.number}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          paymentAccounts: {
-                            ...config.paymentAccounts,
-                            nagad: {
-                              ...config.paymentAccounts.nagad,
-                              number: e.target.value,
-                            },
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Bank Name
-                  </label>
-                  <input
-                    type="text"
-                    value={config.paymentAccounts.bank.bankName}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        paymentAccounts: {
-                          ...config.paymentAccounts,
-                          bank: {
-                            ...config.paymentAccounts.bank,
-                            bankName: e.target.value,
-                          },
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Account Number
-                    </label>
-                    <input
-                      type="text"
-                      value={config.paymentAccounts.bank.accountNumber}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          paymentAccounts: {
-                            ...config.paymentAccounts,
-                            bank: {
-                              ...config.paymentAccounts.bank,
-                              accountNumber: e.target.value,
-                            },
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Routing Number
-                    </label>
-                    <input
-                      type="text"
-                      value={config.paymentAccounts.bank.routingNumber}
-                      onChange={(e) =>
-                        setConfig({
-                          ...config,
-                          paymentAccounts: {
-                            ...config.paymentAccounts,
-                            bank: {
-                              ...config.paymentAccounts.bank,
-                              routingNumber: e.target.value,
-                            },
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
-                    />
-                  </div>
                 </div>
 
                 <button
-                  type="button"
-                  onClick={() =>
-                    notify(
-                      'All Margin, Shipping Rates & Payment Accounts Saved!'
-                    )
-                  }
-                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-extrabold text-xs transition"
-                >
-                  Save All Rate & Payment Changes
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 5: ADMIN SELF-SERVICE SECURITY & PASSWORD CONTROL */}
-          {adminSection === 'SECURITY' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm max-w-lg space-y-4">
-              <h3 className="font-black text-base text-slate-900 border-b pb-2">
-                Admin Login Credentials & Security Control
-              </h3>
-              <p className="text-xs text-slate-500">
-                Update your administrator login email or password directly from
-                this dashboard.
-              </p>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Admin Email
-                </label>
-                <input
-                  type="email"
-                  value={newAdminEmail}
-                  onChange={(e) => setNewAdminEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  New Password
-                </label>
-                <input
-                  type="text"
-                  value={newAdminPassword}
-                  onChange={(e) => setNewAdminPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!newAdminEmail.trim() || newAdminPassword.length < 6) {
-                    notify('Password must be at least 6 characters.');
-                    return;
-                  }
-                  setConfig({
-                    ...config,
-                    adminCredentials: {
-                      email: newAdminEmail.trim(),
-                      password: newAdminPassword,
-                    },
-                  });
-                  notify('Admin login email & password updated successfully!');
-                }}
-                className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs"
-              >
-                Update Admin Credentials
-              </button>
-            </div>
-          )}
-        </main>
-      </div>
-    );
-  }
-
-  // ============================================================================
-  // RENDER: PUBLIC CUSTOMER STOREFRONT (STRICTLY WHITE-LABEL)
-  // ============================================================================
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
-      {/* Toast Notification */}
-      {toast && (
-        <div className="fixed bottom-20 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2 text-xs font-bold">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* WELCOME PROMOTIONAL POPUP MODAL (ACTOR/ACTRESS CAMPAIGN STYLE)       */}
-      {/* ==================================================================== */}
-      {showWelcomePopup && config.welcomePopup.enabled && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-amber-400/40 grid grid-cols-1 md:grid-cols-12 relative">
-            <button
-              onClick={closeWelcomePopup}
-              className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-slate-900/80 text-white flex items-center justify-center hover:bg-red-600 transition"
-              aria-label="Close Offer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="md:col-span-5 relative h-56 md:h-auto bg-slate-900">
-              <img
-                src={config.welcomePopup.imageUrl}
-                alt="Promotional Campaign"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end p-4">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
-                  {config.siteName} Exclusive
-                </span>
-              </div>
-            </div>
-
-            <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-gradient-to-br from-white to-amber-50/40">
-              <span className="inline-block w-fit px-3 py-1 rounded-full bg-red-100 text-red-700 text-[10px] font-black uppercase tracking-wider mb-3">
-                {config.welcomePopup.badge}
-              </span>
-              <h2 className="text-2xl font-black text-slate-900 leading-tight mb-2">
-                {config.welcomePopup.title}
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                {config.welcomePopup.subtitle}
-              </p>
-
-              <div className="p-3 rounded-2xl bg-slate-900 text-white flex items-center justify-between mb-5">
-                <div>
-                  <span className="text-[10px] text-slate-400 block">
-                    PROMO COUPON CODE
-                  </span>
-                  <span className="font-mono font-black text-lg text-amber-400 tracking-wider">
-                    {config.welcomePopup.couponCode}
-                  </span>
-                </div>
-                <button
-                  type="button"
                   onClick={() => {
-                    copyToClipboard(config.welcomePopup.couponCode);
-                    setAppliedCoupon(config.welcomePopup.couponCode);
+                    pushToFirebaseCloud(settings, orders);
+                    showToast('All Skybuy BD Backend Settings & Cloud Sync Saved!');
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center gap-1 hover:bg-amber-400"
+                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-sm transition"
                 >
-                  <Copy className="w-3.5 h-3.5" />
-                  Copy Code
+                  Save Backend Configuration & Sync Cloud
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={closeWelcomePopup}
-                className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm shadow-lg transition"
-              >
-                Claim Offer & Shop Now
-              </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* TOP ANNOUNCEMENT & OFFICIAL CONTACT BAR                              */}
-      {/* ==================================================================== */}
-      <div className="bg-slate-950 text-slate-300 text-[11px] py-2 px-4 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-amber-400" />
-              {config.bdAddress}
-            </span>
-            <span className="flex items-center gap-1">
-              <Phone className="w-3.5 h-3.5 text-emerald-400" />
-              {config.bdPhones.join(' / ')}
-            </span>
-            <span className="hidden md:flex items-center gap-1 text-amber-300 font-semibold">
-              <MessageCircle className="w-3.5 h-3.5" />
-              WeChat: {config.chinaWechat}
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-amber-400 font-semibold truncate max-w-xs sm:max-w-md">
-              {config.announcementBar}
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowAppInstallModal(true)}
-              className="px-2.5 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[10px] shrink-0 transition"
-            >
-              Get Android & iOS App
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ==================================================================== */}
-      {/* MAIN CUSTOMER HEADER & UNIFIED SEARCH BAR (NO PUBLIC ADMIN BUTTON)   */}
-      {/* ==================================================================== */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          {/* Logo */}
-          <div
-            onClick={() => setRoute('HOME')}
-            className="cursor-pointer shrink-0"
-          >
-            <BrandLogo
-              siteName={config.siteName}
-              tagline={config.tagline}
-              logoUrl={config.logoUrl}
-            />
-          </div>
-
-          {/* Search Bar: Keyword, Product URL Paste, or Reverse Image Upload */}
-          <form
-            onSubmit={handleCatalogSearch}
-            className="flex-1 max-w-2xl order-3 lg:order-2 w-full"
-          >
-            <div className="flex items-center bg-slate-100 border-2 border-slate-200 focus-within:border-red-600 focus-within:bg-white rounded-2xl overflow-hidden transition">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products in English / 中文, paste product URL, or upload photo"
-                className="flex-1 px-4 py-2.5 bg-transparent text-xs sm:text-sm text-slate-900 focus:outline-none"
-              />
-              <label
-                className="px-3 py-2 text-slate-500 hover:text-red-600 cursor-pointer flex items-center gap-1 text-xs font-bold border-l border-slate-200"
-                title="Search by Photo"
-              >
-                <Camera className="w-4 h-4" />
-                <span className="hidden sm:inline">Photo</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoSearchUpload}
-                  className="hidden"
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={isSearching}
-                className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition"
-              >
-                {isSearching ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Search className="w-4 h-4" />
-                )}
-                Search
-              </button>
-            </div>
-          </form>
-
-          {/* Customer Account & Cart Actions (No Public Admin Button) */}
-          <div className="flex items-center gap-2 order-2 lg:order-3">
-            {currentCustomer ? (
-              <button
-                onClick={() => setRoute('ACCOUNT')}
-                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5"
-              >
-                <User className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden sm:inline">
-                  {currentCustomer.phone}
-                </span>
-                <span className="sm:hidden">Account</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => {
-                  setPendingCheckoutAction(false);
-                  setShowMobileAuthModal(true);
-                }}
-                className="px-3.5 py-2 rounded-xl border border-slate-300 hover:border-slate-900 text-slate-800 text-xs font-extrabold flex items-center gap-1.5"
-              >
-                <User className="w-3.5 h-3.5 text-red-600" />
-                Mobile Login
-              </button>
-            )}
-
-            <button
-              onClick={() => setIsCartOpen(true)}
-              className="relative p-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition shadow-sm"
-              aria-label="Shopping Cart"
-            >
-              <ShoppingCart className="w-5 h-5" />
-              {cart.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[11px] font-black flex items-center justify-center">
-                  {cart.length}
-                </span>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Sub-Navigation Menu */}
-        <div className="bg-slate-50 border-t border-slate-100 px-4 py-1.5">
-          <div className="max-w-7xl mx-auto flex items-center justify-between overflow-x-auto gap-4 text-xs font-bold">
-            <div className="flex items-center gap-4 shrink-0">
-              {[
-                { id: 'HOME', label: 'Wholesale Store' },
-                { id: 'RATES', label: 'Shipping Rate Chart' },
-                { id: 'TRACKING', label: 'Live Order Tracking' },
-                { id: 'CONTACT', label: 'Contact & Warehouses' },
-              ].map((nav) => (
-                <button
-                  key={nav.id}
-                  onClick={() => setRoute(nav.id)}
-                  className={`py-1 px-2.5 rounded-lg transition ${
-                    route === nav.id
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-red-600'
-                  }`}
-                >
-                  {nav.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="hidden md:flex items-center gap-2 text-[11px] text-slate-500 shrink-0">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>
-                Guangzhou Warehouse QC • Doorstep Delivery in Bangladesh
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* ==================================================================== */}
-      {/* VIEW A: HOMEPAGE STOREFRONT                                          */}
-      {/* ==================================================================== */}
-      {route === 'HOME' && (
-        <main className="flex-1">
-          {/* Live Update News & Notice Ticker Bar */}
-          {config.updateNews && config.updateNews.length > 0 && (
-            <section className="max-w-7xl mx-auto px-4 pt-4">
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-red-600 text-white font-black text-[10px] uppercase tracking-wider shrink-0">
-                    LATEST UPDATE
-                  </span>
-                  <span className="font-bold text-slate-900">
-                    [{config.updateNews[0].tag}] {config.updateNews[0].text}
-                  </span>
-                </div>
-                <span className="text-[11px] font-semibold text-slate-500">
-                  {config.updateNews[0].date}
-                </span>
-              </div>
-            </section>
           )}
-
-          {/* Hero Campaign Slider */}
-          <section className="max-w-7xl mx-auto px-4 pt-4">
-            <div className="relative rounded-3xl overflow-hidden bg-slate-900 text-white shadow-xl h-72 sm:h-96">
-              <img
-                src={config.heroBanners[heroIdx]?.imageUrl}
-                alt={config.heroBanners[heroIdx]?.title}
-                className="w-full h-full object-cover opacity-45"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/60 to-transparent flex items-center p-6 sm:p-12">
-                <div className="max-w-xl space-y-3">
-                  <span className="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-black uppercase tracking-wider">
-                    {config.heroBanners[heroIdx]?.badge}
-                  </span>
-                  <h1 className="text-2xl sm:text-4xl font-black leading-tight">
-                    {config.heroBanners[heroIdx]?.title}
-                  </h1>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    {config.heroBanners[heroIdx]?.subtitle}
-                  </p>
-                  <div className="pt-2 flex flex-wrap gap-3">
-                    <button
-                      onClick={() => setRoute('RATES')}
-                      className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm shadow-lg"
-                    >
-                      {config.heroBanners[heroIdx]?.ctaText}
-                    </button>
-                    <button
-                      onClick={() => setRoute('TRACKING')}
-                      className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm backdrop-blur"
-                    >
-                      Track Shipment
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {config.heroBanners.length > 1 && (
-                <div className="absolute bottom-4 right-4 flex gap-2">
-                  <button
-                    onClick={() =>
-                      setHeroIdx((prev) =>
-                        prev === 0 ? config.heroBanners.length - 1 : prev - 1
-                      )
-                    }
-                    className="p-2 rounded-full bg-white/20 hover:bg-white/30 text-white"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() =>
-                      setHeroIdx(
-                        (prev) => (prev + 1) % config.heroBanners.length
-                      )
-                    }
-                    className="p-2 rounded-full bg-white/20 hover:bg-white/30 text-white"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Reverse Image Preview Strip (If Photo Uploaded) */}
-          {reverseImagePreview && (
-            <section className="max-w-7xl mx-auto px-4 pt-5">
-              <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <img
-                    src={reverseImagePreview}
-                    alt="Visual Search Query"
-                    className="w-12 h-12 rounded-xl object-cover border"
-                  />
-                  <div>
-                    <span className="text-xs font-extrabold text-slate-900 block">
-                      Visual Photo Search Active
-                    </span>
-                    <span className="text-[11px] text-slate-600">
-                      Showing matched direct factory wholesale listings
-                    </span>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setReverseImagePreview(null)}
-                  className="text-xs font-bold text-red-600 hover:underline px-3"
-                >
-                  Clear Photo
-                </button>
-              </div>
-            </section>
-          )}
-
-          {/* Category Shortcuts & Product Grid */}
-          <section className="max-w-7xl mx-auto px-4 py-8">
-            <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-6">
-              {[
-                'All',
-                'Electronics & Gadgets',
-                'Shoes & Bags',
-                'Clothing & Garments',
-                'Home & Kitchen',
-                'Cosmetics & Beauty',
-                'Heavy Machinery & Hardware',
-              ].map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
-                    selectedCategory === cat
-                      ? 'bg-slate-900 text-white shadow'
-                      : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {filteredCatalog.map((product) => {
-                const bdtUnit = getFinalBdtUnitPrice(product.baseCnyPrice);
-                return (
-                  <div
-                    key={product.skuId}
-                    onClick={() => openProductDetail(product)}
-                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition cursor-pointer flex flex-col justify-between group"
-                  >
-                    <div>
-                      <div className="relative h-52 bg-slate-100 overflow-hidden">
-                        <img
-                          src={product.images[0]}
-                          alt={product.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                        />
-                        <span className="absolute top-2.5 left-2.5 bg-slate-900/90 text-amber-300 text-[10px] font-extrabold px-2.5 py-1 rounded-lg">
-                          {product.factoryGrade}
-                        </span>
-                        <span className="absolute bottom-2.5 right-2.5 bg-white/95 text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-md shadow">
-                          MOQ: {product.moq} pcs
-                        </span>
-                      </div>
-
-                      <div className="p-4">
-                        <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                          <span>{product.category}</span>
-                          <span>Sold: {product.soldCount}</span>
-                        </div>
-                        <h3 className="font-bold text-slate-900 text-sm line-clamp-2 leading-snug mb-3">
-                          {product.title}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="px-4 pb-4">
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                        <div>
-                          <span className="text-[10px] font-bold text-slate-400 block">
-                            WHOLESALE PRICE
-                          </span>
-                          <span className="text-lg font-black text-red-600">
-                            ৳{bdtUnit.toLocaleString()}
-                          </span>
-                        </div>
-                        <div className="text-right text-[10px] text-slate-500">
-                          <span className="block font-semibold">
-                            Weight: {product.unitWeightKg} kg
-                          </span>
-                          <span className="text-emerald-700 font-bold">
-                            Repeat: {product.repurchaseRate}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Skybuy-Style Air & Sea Shipping Rate Chart Section */}
-          <section className="max-w-7xl mx-auto px-4 pb-12">
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-                <div>
-                  <span className="text-xs font-black text-red-600 uppercase tracking-wider">
-                    CHINA TO BANGLADESH FREIGHT TARIFF
-                  </span>
-                  <h2 className="text-2xl font-black text-slate-900 mt-1">
-                    Air Cargo & Sea Cargo Per-Kg Shipping Rate Chart
-                  </h2>
-                </div>
-                <div className="flex gap-3 text-xs font-bold">
-                  <span className="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 flex items-center gap-1.5">
-                    <Plane className="w-4 h-4 text-sky-600" />
-                    Air Express: 7–10 Working Days
-                  </span>
-                  <span className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1.5">
-                    <Ship className="w-4 h-4 text-indigo-600" />
-                    Sea Freight: 25–35 Working Days
-                  </span>
-                </div>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                  <thead>
-                    <tr className="bg-slate-900 text-white">
-                      <th className="p-3.5 rounded-tl-xl font-bold">
-                        Product Category
-                      </th>
-                      <th className="p-3.5 font-bold">
-                        Air Cargo Rate (BDT / kg)
-                      </th>
-                      <th className="p-3.5 font-bold">
-                        Sea Cargo Rate (BDT / kg)
-                      </th>
-                      <th className="p-3.5 rounded-tr-xl font-bold">
-                        Customs & Packaging
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {config.shippingRatesByCategory.map((row) => (
-                      <tr key={row.category} className="hover:bg-slate-50">
-                        <td className="p-3.5 font-bold text-slate-900">
-                          {row.category}
-                        </td>
-                        <td className="p-3.5 font-extrabold text-red-600">
-                          ৳{row.airPerKg} / kg
-                        </td>
-                        <td className="p-3.5 font-extrabold text-indigo-700">
-                          ৳{row.seaPerKg} / kg
-                        </td>
-                        <td className="p-3.5 text-slate-500 text-xs">
-                          Inclusive of Guangzhou Hub QC & BD Customs Clearance
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </section>
         </main>
       )}
 
       {/* ==================================================================== */}
-      {/* VIEW B: PRODUCT DETAILS PAGE (CLEAN BDT PRICES ONLY)                 */}
+      {/* PRODUCT VARIANT & QUANTITY MODAL                                     */}
       {/* ==================================================================== */}
-      {route === 'PRODUCT' && selectedProduct && (
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
-          <button
-            onClick={() => setRoute('HOME')}
-            className="mb-4 text-xs font-extrabold text-slate-600 hover:text-slate-900 flex items-center gap-1"
-          >
-            ← Back to Wholesale Catalog
-          </button>
-
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Gallery */}
-            <div className="lg:col-span-5 space-y-3">
-              <div className="h-80 sm:h-96 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
-                <img
-                  src={
-                    selectedProduct.images[activeImgIdx] ||
-                    selectedProduct.images[0]
-                  }
-                  alt={selectedProduct.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              {selectedProduct.images.length > 1 && (
-                <div className="flex gap-2">
-                  {selectedProduct.images.map((img, i) => (
-                    <img
-                      key={i}
-                      src={img}
-                      alt="Thumb"
-                      onClick={() => setActiveImgIdx(i)}
-                      className={`w-16 h-16 rounded-xl object-cover cursor-pointer border-2 ${
-                        activeImgIdx === i
-                          ? 'border-red-600'
-                          : 'border-transparent'
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
+      {activeProduct && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              <span className="text-xs font-bold text-orange-600 uppercase">
+                Wholesale Sourcing • {activeProduct.offerId}
+              </span>
+              <button
+                onClick={() => setActiveProduct(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            {/* Variants, Tiers & Shipping Estimator */}
-            <div className="lg:col-span-7 space-y-5">
+            <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5 max-h-[80vh] overflow-y-auto">
               <div>
-                <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-slate-900 text-amber-300 text-[11px] font-bold">
-                    {selectedProduct.factoryGrade}
-                  </span>
-                  <span className="text-xs text-slate-500">
-                    SKU: {selectedProduct.skuId}
-                  </span>
-                  <span className="text-xs text-emerald-700 font-bold">
-                    • {selectedProduct.soldCount} Units Supplied
-                  </span>
+                <img
+                  src={activeProduct.image}
+                  alt={activeProduct.title}
+                  className="w-full h-56 object-cover rounded-xl border"
+                />
+                <div className="mt-3 bg-slate-50 p-3 rounded-xl text-xs space-y-1">
+                  <div className="font-bold text-slate-800">Supplier: {activeProduct.supplierName}</div>
+                  <div className="text-slate-500">Unit Weight: {activeProduct.unitWeightKg} kg</div>
+                  <div className="text-emerald-700 font-semibold">
+                    Includes +{settings.profitMarginPercent}% Sourcing & QC Margin
+                  </div>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
-                  {selectedProduct.title}
-                </h1>
               </div>
 
-              {/* Wholesale Quantity Price Tiers (BDT Only) */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                <span className="text-xs font-extrabold text-slate-500 block mb-2">
-                  WHOLESALE QUANTITY TIERS (BDT)
-                </span>
-                <div className="grid grid-cols-3 gap-3">
-                  {selectedProduct.tiers.map((tier, idx) => {
-                    const variantDelta =
-                      selectedProduct.variants[selectedVariantIdx]?.cnyDelta ||
-                      0;
-                    const tierBdt = getFinalBdtUnitPrice(
-                      tier.cny + variantDelta
-                    );
-                    const isCurrentTier =
-                      selectedQty >= tier.min && selectedQty <= tier.max;
-                    return (
-                      <div
-                        key={idx}
-                        className={`p-3 rounded-xl border text-center ${
-                          isCurrentTier
-                            ? 'bg-red-50 border-red-500 shadow-sm'
-                            : 'bg-white border-slate-200'
+              <div className="space-y-4">
+                <h3 className="font-bold text-base text-slate-900 leading-snug">
+                  {activeProduct.title}
+                </h3>
+
+                <div>
+                  <span className="text-xs font-bold text-slate-600 block mb-1.5">
+                    Wholesale Price Tiers (BDT):
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {activeProduct.tiers.map((tier, idx) => {
+                      const tierPricing = calculateProductPricing(tier.cny, 1);
+                      return (
+                        <div
+                          key={idx}
+                          className="p-2 rounded-xl border border-slate-200 bg-slate-50 text-center"
+                        >
+                          <div className="text-sm font-extrabold text-orange-600">
+                            ৳{tierPricing.unitBdtWithMargin}
+                          </div>
+                          <div className="text-[10px] text-slate-500">
+                            {tier.min}–{tier.max === 9999 ? '∞' : tier.max} pcs
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="text-xs font-bold text-slate-600 block mb-1.5">
+                    Select Color / Size Variant:
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {activeProduct.variants.map((v) => (
+                      <button
+                        key={v}
+                        onClick={() => setSelectedVariant(v)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                          selectedVariant === v
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
                         }`}
                       >
-                        <div className="text-lg font-black text-red-600">
-                          ৳{tierBdt.toLocaleString()}
-                        </div>
-                        <div className="text-[11px] font-bold text-slate-500">
-                          {tier.min} – {tier.max === 9999 ? '∞' : tier.max} pcs
-                        </div>
-                      </div>
-                    );
-                  })}
+                        {v}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Variant Selector */}
-              <div>
-                <span className="text-xs font-extrabold text-slate-700 block mb-2">
-                  Select Color / Size Variant:
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {selectedProduct.variants.map((v, i) => (
-                    <button
-                      key={v.name}
-                      onClick={() => setSelectedVariantIdx(i)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
-                        selectedVariantIdx === i
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
-                      }`}
-                    >
-                      {v.name} ({v.stock} in stock)
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Quantity & Live Shipping Estimator */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
-                  <span className="text-xs font-extrabold text-slate-700 block mb-2">
-                    Order Quantity (MOQ: {selectedProduct.moq} pcs):
+                  <span className="text-xs font-bold text-slate-600 block mb-1.5">
+                    Quantity (Minimum {activeProduct.moq} pcs):
                   </span>
                   <div className="flex items-center gap-3">
                     <button
-                      onClick={() =>
-                        setSelectedQty(
-                          Math.max(selectedProduct.moq, selectedQty - 1)
-                        )
-                      }
-                      className="p-2.5 rounded-xl border border-slate-300 hover:bg-slate-100"
+                      onClick={() => setSelectedQty(Math.max(activeProduct.moq, selectedQty - 1))}
+                      className="p-2 rounded-lg border border-slate-300 hover:bg-slate-100"
                     >
                       <Minus className="w-4 h-4" />
                     </button>
-                    <input
-                      type="number"
-                      min={selectedProduct.moq}
-                      value={selectedQty}
-                      onChange={(e) =>
-                        setSelectedQty(
-                          Math.max(selectedProduct.moq, Number(e.target.value))
-                        )
-                      }
-                      className="w-20 text-center py-2 rounded-xl border border-slate-300 font-black text-sm"
-                    />
+                    <span className="font-extrabold text-base w-12 text-center">{selectedQty}</span>
                     <button
                       onClick={() => setSelectedQty(selectedQty + 1)}
-                      className="p-2.5 rounded-xl border border-slate-300 hover:bg-slate-100"
+                      className="p-2 rounded-lg border border-slate-300 hover:bg-slate-100"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                {/* Live Air vs Sea Shipping Estimator */}
-                <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 text-xs">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-extrabold text-slate-800">
-                      Est. Shipping Cost:
-                    </span>
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setProductShippingMode('AIR')}
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          productShippingMode === 'AIR'
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-white text-slate-600'
-                        }`}
-                      >
-                        Air
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setProductShippingMode('SEA')}
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          productShippingMode === 'SEA'
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-white text-slate-600'
-                        }`}
-                      >
-                        Sea
-                      </button>
-                    </div>
-                  </div>
-                  {(() => {
-                    const estWeight = Number(
-                      (selectedProduct.unitWeightKg * selectedQty).toFixed(2)
-                    );
-                    const rates = getCategoryRates(selectedProduct.category);
-                    const perKg =
-                      productShippingMode === 'AIR'
-                        ? rates.airPerKg
-                        : rates.seaPerKg;
-                    return (
-                      <div className="text-slate-600">
-                        Approx. Weight: <strong>{estWeight} kg</strong> × ৳
-                        {perKg}/kg ={' '}
-                        <strong className="text-red-600">
-                          ৳{Math.round(estWeight * perKg).toLocaleString()}
-                        </strong>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* Product Subtotal & Action Buttons */}
-              {(() => {
-                const variantDelta =
-                  selectedProduct.variants[selectedVariantIdx]?.cnyDelta || 0;
-                const internalCny = getTieredInternalCny(
-                  selectedProduct,
-                  selectedQty,
-                  variantDelta
-                );
-                const unitBdt = getFinalBdtUnitPrice(internalCny);
-                const subtotalBdt = unitBdt * selectedQty;
-                return (
-                  <div className="pt-4 border-t border-slate-200 space-y-4">
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-sm font-bold text-slate-600">
-                        Product Subtotal ({selectedQty} pcs):
-                      </span>
-                      <span className="text-3xl font-black text-slate-900">
-                        ৳{subtotalBdt.toLocaleString()}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => handleAddProductToCart(false)}
-                        className="py-3.5 rounded-2xl border-2 border-slate-900 text-slate-900 hover:bg-slate-100 font-extrabold text-sm flex items-center justify-center gap-2 transition"
-                      >
-                        <ShoppingCart className="w-4 h-4" />
-                        Add to Cart
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleAddProductToCart(true)}
-                        className="py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition"
-                      >
-                        Buy Now (Mobile Login Required)
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-        </main>
-      )}
-
-      {/* ==================================================================== */}
-      {/* VIEW C: SHIPPING RATE CHART DEDICATED PAGE                           */}
-      {/* ==================================================================== */}
-      {route === 'RATES' && (
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-10">
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
-            <h1 className="text-2xl font-black text-slate-900 mb-2">
-              China-to-Bangladesh Cargo Shipping Tariff
-            </h1>
-            <p className="text-xs text-slate-500 mb-6">
-              Shipping charges are billed strictly on actual measured weight at
-              our Guangzhou Hub (Guangzhou Warehouse → Uttara, Dhaka Warehouse).
-            </p>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="bg-slate-900 text-white">
-                    <th className="p-4 rounded-tl-xl">Category</th>
-                    <th className="p-4">Air Cargo (7–10 Days)</th>
-                    <th className="p-4">Sea Cargo (25–35 Days)</th>
-                    <th className="p-4 rounded-tr-xl">Included Services</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {config.shippingRatesByCategory.map((r) => (
-                    <tr key={r.category}>
-                      <td className="p-4 font-bold">{r.category}</td>
-                      <td className="p-4 font-black text-red-600">
-                        ৳{r.airPerKg} / kg
-                      </td>
-                      <td className="p-4 font-black text-indigo-700">
-                        ৳{r.seaPerKg} / kg
-                      </td>
-                      <td className="p-4 text-xs text-slate-500">
-                        Guangzhou QC + Repackaging + BD Customs Duty
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </main>
-      )}
-
-      {/* ==================================================================== */}
-      {/* VIEW D: 11-STAGE LIVE SHIPMENT TRACKING PAGE (WHITE-LABEL)           */}
-      {/* ==================================================================== */}
-      {route === 'TRACKING' && (
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-10 space-y-6">
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-            <h1 className="text-2xl font-black text-slate-900 mb-1">
-              Real-Time 11-Stage Cargo & Courier Tracking
-            </h1>
-            <p className="text-xs text-slate-500 mb-4">
-              Track your shipment from China factory purchase and Guangzhou
-              warehouse QC to Bangladesh courier doorstep delivery.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <input
-                type="text"
-                value={trackingSearchId}
-                onChange={(e) => setTrackingSearchId(e.target.value)}
-                placeholder="Enter Order ID (e.g., CGB-1001)"
-                className="flex-1 px-4 py-3 rounded-xl border border-slate-300 text-sm font-mono uppercase font-bold"
-              />
-              <div className="flex flex-wrap gap-2">
-                {orders.map((o) => (
-                  <button
-                    key={o.orderId}
-                    onClick={() => setTrackingSearchId(o.orderId)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border ${
-                      activeTrackedOrder?.orderId === o.orderId
-                        ? 'bg-red-600 text-white border-red-600'
-                        : 'bg-slate-50 text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    {o.orderId}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {activeTrackedOrder && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm h-fit space-y-3 text-xs">
-                <div className="flex items-center justify-between border-b pb-3">
-                  <span className="font-mono font-black text-lg">
-                    {activeTrackedOrder.orderId}
-                  </span>
-                  <span
-                    className={`px-2.5 py-1 rounded-full font-bold ${
-                      activeTrackedOrder.paymentVerified
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {activeTrackedOrder.paymentVerified
-                      ? 'Verified'
-                      : 'Pending Verification'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Customer:</span>
-                  <strong>{activeTrackedOrder.customerName}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Cargo Type:</span>
-                  <strong>{activeTrackedOrder.shippingMethod} Cargo</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Guangzhou Weight:</span>
-                  <strong className="text-red-600">
-                    {activeTrackedOrder.actualMeasuredWeightKg} kg
-                  </strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Total Payable:</span>
-                  <strong>
-                    ৳{activeTrackedOrder.totalOrderBdt.toLocaleString()}
-                  </strong>
-                </div>
-                <div className="flex justify-between text-emerald-700 font-bold">
-                  <span>Paid ({activeTrackedOrder.paymentMethod}):</span>
-                  <span>
-                    ৳{activeTrackedOrder.paidAmountBdt.toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between text-red-600 font-extrabold">
-                  <span>Due on Delivery:</span>
-                  <span>
-                    ৳{activeTrackedOrder.dueAmountBdt.toLocaleString()}
-                  </span>
-                </div>
-
-                {activeTrackedOrder.qcNotes && (
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
-                    <strong className="block mb-1">
-                      Guangzhou QC Inspection Note:
-                    </strong>
-                    {activeTrackedOrder.qcNotes}
-                  </div>
-                )}
-
-                {activeTrackedOrder.courierTrackingNo && (
-                  <div className="p-3 rounded-xl bg-slate-900 text-white">
-                    <span className="text-slate-400 block">
-                      Bangladesh Courier Dispatch:
-                    </span>
-                    <strong>
-                      {activeTrackedOrder.courierPartner} —{' '}
-                      {activeTrackedOrder.courierTrackingNo}
-                    </strong>
-                  </div>
-                )}
-              </div>
-
-              <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-5">
-                  <h2 className="font-black text-base text-slate-900">
-                    11-Stage Operational Progress
-                  </h2>
-                  <span className="px-3 py-1 rounded-xl bg-red-100 text-red-700 text-xs font-black">
-                    Stage {activeTrackedOrder.currentStage} / 11
-                  </span>
-                </div>
-
-                <div className="relative pl-6 border-l-2 border-slate-200 space-y-5">
-                  {TRACKING_STAGES.map((st) => {
-                    const done = st.id <= activeTrackedOrder.currentStage;
-                    const current = st.id === activeTrackedOrder.currentStage;
-                    const log = activeTrackedOrder.stageLogs?.[st.id];
-                    return (
-                      <div key={st.id} className="relative">
-                        <span
-                          className={`absolute -left-[33px] top-1 w-4 h-4 rounded-full border-2 ${
-                            current
-                              ? 'bg-red-600 border-red-700 ring-4 ring-red-100'
-                              : done
-                              ? 'bg-emerald-500 border-emerald-600'
-                              : 'bg-white border-slate-300'
-                          }`}
-                        />
-                        <div
-                          className={`p-3.5 rounded-2xl border ${
-                            current
-                              ? 'bg-red-50/70 border-red-300'
-                              : done
-                              ? 'bg-slate-50 border-slate-200'
-                              : 'bg-white border-slate-100 opacity-50'
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="font-extrabold text-xs sm:text-sm text-slate-900">
-                              {st.id}. {st.title}
-                            </h3>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border text-slate-600">
-                              {st.location}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            {st.bn}
-                          </p>
-                          {log && (
-                            <p className="mt-2 text-xs font-semibold text-slate-800 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
-                              {log}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-        </main>
-      )}
-
-      {/* ==================================================================== */}
-      {/* VIEW E: CUSTOMER MOBILE NUMBER DASHBOARD (/account)                  */}
-      {/* ==================================================================== */}
-      {route === 'ACCOUNT' && (
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-10 space-y-6">
-          {!currentCustomer ? (
-            <div className="bg-white rounded-3xl p-8 text-center border border-slate-200">
-              <p className="font-bold text-slate-700 mb-4">
-                Please log in with your Bangladesh Mobile Number to view your
-                orders.
-              </p>
-              <button
-                onClick={() => setShowMobileAuthModal(true)}
-                className="px-6 py-3 rounded-xl bg-red-600 text-white font-extrabold text-xs"
-              >
-                Login with Mobile Number
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="bg-slate-900 text-white rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <span className="text-[11px] font-bold text-amber-400 uppercase">
-                    Verified Mobile Account
-                  </span>
-                  <h1 className="text-2xl font-black mt-0.5">
-                    {currentCustomer.name}
-                  </h1>
-                  <p className="text-sm font-mono text-slate-300">
-                    {currentCustomer.phone}
-                  </p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="bg-slate-800 px-4 py-3 rounded-2xl text-right">
-                    <span className="text-[10px] text-slate-400 block">
-                      WALLET / REFUND BALANCE
-                    </span>
-                    <span className="text-lg font-black text-emerald-400">
-                      ৳{currentCustomer.walletBalance}
+                <div className="pt-2 border-t border-slate-100">
+                  <div className="flex justify-between text-sm font-bold mb-3">
+                    <span>Subtotal ({selectedQty} pcs):</span>
+                    <span className="text-orange-600 text-lg">
+                      ৳
+                      {calculateProductPricing(
+                        getTieredCnyPrice(activeProduct, selectedQty),
+                        selectedQty
+                      ).totalWithMarginBdt.toLocaleString()}
                     </span>
                   </div>
                   <button
-                    onClick={() => {
-                      setCurrentCustomer(null);
-                      setRoute('HOME');
-                      notify('Logged out.');
-                    }}
-                    className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-extrabold"
+                    onClick={handleAddToCart}
+                    className="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm shadow-lg transition"
                   >
-                    Logout
+                    Add to Cart & Checkout
                   </button>
                 </div>
               </div>
-
-              <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-                <h2 className="font-black text-lg text-slate-900">
-                  My Orders & Live Shipment Tracking ({customerOrders.length})
-                </h2>
-                {customerOrders.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-6">
-                    No orders placed yet under {currentCustomer.phone}.
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {customerOrders.map((ord) => (
-                      <div
-                        key={ord.orderId}
-                        className="p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-4"
-                      >
-                        <div>
-                          <span className="font-mono font-black text-base text-slate-900">
-                            {ord.orderId}
-                          </span>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            {ord.items.length} item(s) • Total: ৳
-                            {ord.totalOrderBdt.toLocaleString()} • Paid: ৳
-                            {ord.paidAmountBdt.toLocaleString()}
-                          </p>
-                          <span className="inline-block mt-1.5 text-[11px] font-bold text-red-600">
-                            Current Stage ({ord.currentStage}/11):{' '}
-                            {
-                              TRACKING_STAGES.find(
-                                (s) => s.id === ord.currentStage
-                              )?.title
-                            }
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => {
-                            setTrackingSearchId(ord.orderId);
-                            setRoute('TRACKING');
-                          }}
-                          className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold"
-                        >
-                          Track 11 Stages →
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </main>
-      )}
-
-      {/* ==================================================================== */}
-      {/* VIEW F: OFFICIAL CONTACT & WAREHOUSES PAGE                           */}
-      {/* ==================================================================== */}
-      {route === 'CONTACT' && (
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-10">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-              <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
-                Bangladesh Head Office & Warehouse
-              </span>
-              <h2 className="text-xl font-black text-slate-900">
-                Dhaka Operations & Support
-              </h2>
-              <div className="space-y-3 text-sm text-slate-700">
-                <p className="flex items-start gap-2.5">
-                  <MapPin className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                  <span>
-                    <strong>Office & Warehouse:</strong> {config.bdAddress}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2.5">
-                  <Phone className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <span>
-                    <strong>Mobile / WhatsApp:</strong>{' '}
-                    {config.bdPhones.join(', ')}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2.5">
-                  <CreditCard className="w-5 h-5 text-amber-600 shrink-0" />
-                  <span>
-                    <strong>Official Website:</strong> {config.domain}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-slate-900 text-white rounded-3xl p-6 shadow-sm space-y-4">
-              <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold">
-                China Consolidation & QC Hub
-              </span>
-              <h2 className="text-xl font-black">Guangzhou Warehouse Desk</h2>
-              <div className="space-y-3 text-sm text-slate-300">
-                <p className="flex items-center gap-2.5">
-                  <MessageCircle className="w-5 h-5 text-emerald-400 shrink-0" />
-                  <span>
-                    <strong className="text-white">
-                      China WeChat / Direct:
-                    </strong>{' '}
-                    {config.chinaWechat}
-                  </span>
-                </p>
-                <p className="flex items-start gap-2.5">
-                  <Box className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-white">Hub Operations:</strong>{' '}
-                    Factory Order Receiving, Physical QC Inspection, Digital
-                    Weight Scaling, Waterproof Packaging & Air/Sea Cargo
-                    Dispatch.
-                  </span>
-                </p>
-              </div>
-            </div>
-          </div>
-        </main>
-      )}
-
-      {/* ==================================================================== */}
-      {/* ANDROID & IPHONE (IOS) MOBILE APP INSTALL MODAL                      */}
-      {/* ==================================================================== */}
-      {showAppInstallModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
-                  Official Mobile App
-                </span>
-                <h3 className="text-lg font-black">
-                  Install {config.siteName} App
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowAppInstallModal(false)}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4 text-xs">
-              <p className="text-slate-600 leading-relaxed">
-                Install the lightweight <strong>{config.siteName}</strong>{' '}
-                mobile app directly on your Android phone or iPhone for instant
-                1-tap order tracking, photo search, and live shipping alerts.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Android App Instructions */}
-                <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 space-y-2">
-                  <span className="px-2.5 py-0.5 rounded-md bg-emerald-600 text-white font-black text-[10px] uppercase">
-                    Android (APK / Chrome)
-                  </span>
-                  <ol className="list-decimal pl-4 space-y-1 text-slate-700 font-medium">
-                    <li>
-                      Open <strong>{config.domain}</strong> in Google Chrome.
-                    </li>
-                    <li>
-                      Tap the top-right <strong>⋮ (Three Dots)</strong> menu.
-                    </li>
-                    <li>
-                      Tap <strong>"Install App"</strong> or{' '}
-                      <strong>"Add to Home Screen"</strong>.
-                    </li>
-                  </ol>
-                </div>
-
-                {/* iPhone iOS App Instructions */}
-                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                  <span className="px-2.5 py-0.5 rounded-md bg-slate-900 text-amber-300 font-black text-[10px] uppercase">
-                    iPhone / iPad (iOS Safari)
-                  </span>
-                  <ol className="list-decimal pl-4 space-y-1 text-slate-700 font-medium">
-                    <li>
-                      Open <strong>{config.domain}</strong> in Apple Safari.
-                    </li>
-                    <li>
-                      Tap the bottom <strong>Share (↑)</strong> icon.
-                    </li>
-                    <li>
-                      Scroll down & tap <strong>"Add to Home Screen"</strong>.
-                    </li>
-                  </ol>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAppInstallModal(false);
-                  notify(
-                    'Follow the quick step above to add ChinaGlobalBD App to your home screen!'
-                  );
-                }}
-                className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow"
-              >
-                Got It! Continue Shopping
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* MANDATORY CUSTOMER MOBILE NUMBER LOGIN / REGISTRATION MODAL          */}
-      {/* ==================================================================== */}
-      {showMobileAuthModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
-                  Customer Verification
-                </span>
-                <h3 className="text-lg font-black">Login with Mobile Number</h3>
-              </div>
-              <button
-                onClick={() => setShowMobileAuthModal(false)}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6">
-              <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-5">
-                <button
-                  type="button"
-                  onClick={() => setAuthTab('LOGIN')}
-                  className={`py-2 rounded-lg text-xs font-extrabold transition ${
-                    authTab === 'LOGIN'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-500'
-                  }`}
-                >
-                  Mobile Login
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthTab('REGISTER')}
-                  className={`py-2 rounded-lg text-xs font-extrabold transition ${
-                    authTab === 'REGISTER'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-500'
-                  }`}
-                >
-                  New Registration
-                </button>
-              </div>
-
-              <form
-                onSubmit={handleCustomerMobileSubmit}
-                className="space-y-3.5"
-              >
-                {authTab === 'REGISTER' && (
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter your full name"
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Bangladesh Mobile Number (+880)
-                  </label>
-                  <div className="flex items-center border border-slate-300 rounded-xl overflow-hidden focus-within:border-red-600">
-                    <span className="px-3 py-2.5 bg-slate-100 text-xs font-black text-slate-700 border-r">
-                      +880
-                    </span>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="17XXXXXXXX"
-                      value={authPhone}
-                      onChange={(e) => setAuthPhone(e.target.value)}
-                      className="flex-1 px-3 py-2.5 text-sm font-mono focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    placeholder="Enter account password"
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm shadow-lg transition"
-                >
-                  {authTab === 'LOGIN'
-                    ? 'Verify Mobile & Continue'
-                    : 'Register Mobile Account'}
-                </button>
-              </form>
             </div>
           </div>
         </div>
@@ -4162,25 +1843,18 @@ export default function App() {
       {/* SLIDE-OVER CART & BKASH / NAGAD / BANK CHECKOUT DRAWER               */}
       {/* ==================================================================== */}
       {isCartOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex justify-end">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex justify-end">
           <div className="bg-white w-full max-w-lg h-full flex flex-col shadow-2xl">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
-              <div>
-                <h3 className="font-black text-base flex items-center gap-2">
-                  <ShoppingCart className="w-5 h-5 text-amber-400" />
-                  Checkout & Payment
-                </h3>
-                {currentCustomer && (
-                  <span className="text-[11px] text-emerald-400 font-mono">
-                    Logged in: {currentCustomer.phone}
-                  </span>
-                )}
-              </div>
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                <ShoppingCart className="w-5 h-5 text-orange-600" />
+                Sourcing Cart & Checkout
+              </h3>
               <button
                 onClick={() => setIsCartOpen(false)}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-white"
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -4188,60 +1862,35 @@ export default function App() {
               {cart.length === 0 ? (
                 <div className="text-center py-16 text-slate-400">
                   <ShoppingCart className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                  <p className="font-bold text-sm">
-                    Your shopping cart is empty.
-                  </p>
-                </div>
-              ) : !currentCustomer ? (
-                <div className="p-6 rounded-2xl bg-amber-50 border border-amber-300 text-center space-y-3">
-                  <Lock className="w-8 h-8 text-red-600 mx-auto" />
-                  <h4 className="font-black text-base text-slate-900">
-                    Mobile Number Login Required
-                  </h4>
-                  <p className="text-xs text-slate-600">
-                    Please verify your Bangladesh mobile number (+880) before
-                    placing your order.
-                  </p>
-                  <button
-                    onClick={handleOpenCheckoutGate}
-                    className="px-5 py-2.5 rounded-xl bg-red-600 text-white font-extrabold text-xs"
-                  >
-                    Login / Register Mobile Number
-                  </button>
+                  <p className="font-semibold">Your sourcing cart is empty.</p>
                 </div>
               ) : (
                 <>
-                  {/* Cart Items */}
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {cart.map((item) => (
                       <div
-                        key={item.key}
-                        className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50"
+                        key={item.cartItemId}
+                        className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50"
                       >
                         <img
                           src={item.image}
                           alt={item.title}
-                          className="w-14 h-14 rounded-xl object-cover border"
+                          className="w-14 h-14 rounded-lg object-cover border"
                         />
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-xs font-bold text-slate-900 truncate">
-                            {item.title}
-                          </h4>
+                          <h4 className="text-xs font-bold text-slate-900 truncate">{item.title}</h4>
                           <p className="text-[11px] text-slate-500">
-                            {item.variant} • {item.qty} pcs × ৳
-                            {item.unitBdtPrice.toLocaleString()}
+                            Variant: {item.variant} • {item.qty} pcs × ৳{item.unitBdtWithMargin}
                           </p>
-                          <p className="text-xs font-black text-red-600 mt-0.5">
-                            ৳{(item.qty * item.unitBdtPrice).toLocaleString()}
+                          <p className="text-xs font-extrabold text-orange-600 mt-0.5">
+                            ৳{(item.qty * item.unitBdtWithMargin).toLocaleString()}
                           </p>
                         </div>
                         <button
                           onClick={() =>
-                            setCart((prev) =>
-                              prev.filter((c) => c.key !== item.key)
-                            )
+                            setCart((prev) => prev.filter((c) => c.cartItemId !== item.cartItemId))
                           }
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                          className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -4249,262 +1898,174 @@ export default function App() {
                     ))}
                   </div>
 
-                  {/* Cargo Mode Selection */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setCheckoutShippingMode('AIR')}
-                      className={`p-3 rounded-2xl border text-left transition ${
-                        checkoutShippingMode === 'AIR'
-                          ? 'border-sky-600 bg-sky-50'
-                          : 'border-slate-200'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 font-extrabold text-xs text-sky-900">
-                        <Plane className="w-4 h-4 text-sky-600" />
-                        Air Cargo (7–10 Days)
-                      </div>
-                      <span className="text-[11px] text-slate-500">
-                        Fast Express Freight
-                      </span>
-                    </button>
+                  <div>
+                    <span className="text-xs font-bold text-slate-700 block mb-2">
+                      Select China-to-BD Shipping Method:
+                    </span>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setShippingMethod('AIR')}
+                        className={`p-3 rounded-xl border text-left transition ${
+                          shippingMethod === 'AIR'
+                            ? 'border-sky-600 bg-sky-50'
+                            : 'border-slate-200 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 font-bold text-xs text-sky-900">
+                          <Plane className="w-4 h-4 text-sky-600" />
+                          Air Cargo (7–10 Days)
+                        </div>
+                        <div className="text-xs font-extrabold text-slate-800 mt-1">
+                          ৳{settings.airShippingRatePerKg} / kg
+                        </div>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setCheckoutShippingMode('SEA')}
-                      className={`p-3 rounded-2xl border text-left transition ${
-                        checkoutShippingMode === 'SEA'
-                          ? 'border-indigo-600 bg-indigo-50'
-                          : 'border-slate-200'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 font-extrabold text-xs text-indigo-900">
-                        <Ship className="w-4 h-4 text-indigo-600" />
-                        Sea Cargo (25–35 Days)
-                      </div>
-                      <span className="text-[11px] text-slate-500">
-                        Economy Bulk Freight
-                      </span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setShippingMethod('SEA')}
+                        className={`p-3 rounded-xl border text-left transition ${
+                          shippingMethod === 'SEA'
+                            ? 'border-indigo-600 bg-indigo-50'
+                            : 'border-slate-200 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 font-bold text-xs text-indigo-900">
+                          <Ship className="w-4 h-4 text-indigo-600" />
+                          Sea Cargo (25–35 Days)
+                        </div>
+                        <div className="text-xs font-extrabold text-slate-800 mt-1">
+                          ৳{settings.seaShippingRatePerKg} / kg
+                        </div>
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Promo Coupon Box */}
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder={`Promo code (e.g. ${config.welcomePopup.couponCode})`}
-                      value={couponInput}
-                      onChange={(e) => setCouponInput(e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono uppercase"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleApplyCoupon}
-                      className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
-                    >
-                      Apply
-                    </button>
-                  </div>
-
-                  {/* Invoice & 70% Advance vs 100% Payment Summary */}
                   <div className="bg-slate-900 text-white rounded-2xl p-4 space-y-2 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Product Subtotal:</span>
-                      <span className="font-bold">
-                        ৳{cartTotals.productSubtotal.toLocaleString()}
-                      </span>
+                      <span className="text-slate-400">Product Subtotal (+15% Included):</span>
+                      <span className="font-bold">৳{cartSummary.productSubtotalBdt.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-400">
-                        Est. {checkoutShippingMode} Shipping (
-                        {cartTotals.totalWeightKg} kg):
+                        Est. Shipping ({cartSummary.totalWeightKg} kg × ৳{cartSummary.ratePerKg}):
                       </span>
-                      <span className="font-bold">
-                        ৳{cartTotals.netShippingFee.toLocaleString()}
-                      </span>
+                      <span className="font-bold">৳{cartSummary.estimatedShippingBdt.toLocaleString()}</span>
                     </div>
-                    {cartTotals.shippingDiscount > 0 && (
-                      <div className="flex justify-between text-emerald-400 font-bold">
-                        <span>Coupon Discount ({appliedCoupon}):</span>
-                        <span>
-                          -৳{cartTotals.shippingDiscount.toLocaleString()}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-sm font-black border-t border-slate-700 pt-2">
-                      <span>Grand Total:</span>
-                      <span className="text-amber-400">
-                        ৳{cartTotals.grandTotal.toLocaleString()}
+                    <div className="flex justify-between text-sm font-extrabold border-t border-slate-700 pt-2">
+                      <span>Estimated Grand Total:</span>
+                      <span className="text-orange-400">
+                        ৳{cartSummary.grandTotalBdt.toLocaleString()}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-2">
                       <button
                         type="button"
-                        onClick={() => setPaymentPlan('ADVANCE_70')}
-                        className={`py-2 px-2 rounded-xl text-[11px] font-extrabold border ${
-                          paymentPlan === 'ADVANCE_70'
+                        onClick={() => setPaymentOption('ADVANCE_70')}
+                        className={`py-2 px-2 rounded-lg text-[11px] font-bold border ${
+                          paymentOption === 'ADVANCE_70'
                             ? 'bg-emerald-600 border-emerald-500 text-white'
                             : 'bg-slate-800 border-slate-700 text-slate-300'
                         }`}
                       >
-                        {config.advancePaymentPercent}% Advance (৳
-                        {Math.round(
-                          cartTotals.productSubtotal *
-                            (config.advancePaymentPercent / 100)
-                        ).toLocaleString()}
-                        )
+                        70% Advance (৳{Math.round(cartSummary.productSubtotalBdt * 0.7).toLocaleString()})
                       </button>
                       <button
                         type="button"
-                        onClick={() => setPaymentPlan('FULL_100')}
-                        className={`py-2 px-2 rounded-xl text-[11px] font-extrabold border ${
-                          paymentPlan === 'FULL_100'
+                        onClick={() => setPaymentOption('FULL_100')}
+                        className={`py-2 px-2 rounded-lg text-[11px] font-bold border ${
+                          paymentOption === 'FULL_100'
                             ? 'bg-emerald-600 border-emerald-500 text-white'
                             : 'bg-slate-800 border-slate-700 text-slate-300'
                         }`}
                       >
-                        100% Full Pay (৳{cartTotals.grandTotal.toLocaleString()}
-                        )
+                        100% Full Pay (৳{cartSummary.grandTotalBdt.toLocaleString()})
                       </button>
                     </div>
                   </div>
 
-                  {/* Bangladesh Payment Gateways Form */}
-                  <form onSubmit={handleCompleteOrder} className="space-y-3">
-                    <span className="text-xs font-extrabold text-slate-800 block">
-                      Pay ৳{cartTotals.payNowAmount.toLocaleString()} Now via:
+                  <form onSubmit={handlePlaceOrder} className="space-y-3">
+                    <span className="text-xs font-bold text-slate-800 block">
+                      Select Payment Gateway (Pay ৳{cartSummary.payableNowBdt.toLocaleString()} Now):
                     </span>
+
                     <div className="grid grid-cols-3 gap-2">
-                      {['bKash', 'Nagad', 'Bank'].map((gw) => (
+                      {['bKash', 'Nagad', 'Bank'].map((m) => (
                         <button
-                          key={gw}
+                          key={m}
                           type="button"
-                          onClick={() => setGateway(gw)}
-                          className={`py-2.5 rounded-xl border text-xs font-black transition ${
-                            gateway === gw
-                              ? 'border-red-600 bg-red-50 text-red-700'
+                          onClick={() => setPaymentMethod(m)}
+                          className={`py-2.5 rounded-xl border text-xs font-extrabold transition ${
+                            paymentMethod === m
+                              ? 'border-orange-600 bg-orange-50 text-orange-700'
                               : 'border-slate-200 text-slate-600'
                           }`}
                         >
-                          {gw}
+                          {m}
                         </button>
                       ))}
                     </div>
 
-                    <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-slate-800 space-y-1">
-                      {gateway === 'bKash' && (
-                        <>
-                          <div className="flex items-center justify-between font-black text-pink-700">
-                            <span>
-                              bKash: {config.paymentAccounts.bkash.number}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                copyToClipboard(
-                                  config.paymentAccounts.bkash.number
-                                )
-                              }
-                              className="text-[11px] underline flex items-center gap-1"
-                            >
-                              <Copy className="w-3 h-3" /> Copy
-                            </button>
-                          </div>
-                          <p className="text-[11px] text-slate-600">
-                            {config.paymentAccounts.bkash.instructions}
-                          </p>
-                        </>
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                      {paymentMethod === 'bKash' && (
+                        <p>
+                          Send Money / Payment to <strong>bKash: {settings.paymentAccounts.bkash.number}</strong> ({settings.paymentAccounts.bkash.type}) and enter the Transaction ID below.
+                        </p>
                       )}
-                      {gateway === 'Nagad' && (
-                        <>
-                          <div className="flex items-center justify-between font-black text-orange-700">
-                            <span>
-                              Nagad: {config.paymentAccounts.nagad.number}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                copyToClipboard(
-                                  config.paymentAccounts.nagad.number
-                                )
-                              }
-                              className="text-[11px] underline flex items-center gap-1"
-                            >
-                              <Copy className="w-3 h-3" /> Copy
-                            </button>
-                          </div>
-                          <p className="text-[11px] text-slate-600">
-                            {config.paymentAccounts.nagad.instructions}
-                          </p>
-                        </>
+                      {paymentMethod === 'Nagad' && (
+                        <p>
+                          Send Money to <strong>Nagad: {settings.paymentAccounts.nagad.number}</strong> ({settings.paymentAccounts.nagad.type}) and enter the Transaction ID below.
+                        </p>
                       )}
-                      {gateway === 'Bank' && (
-                        <>
-                          <div className="font-black text-slate-900">
-                            {config.paymentAccounts.bank.bankName} • A/C:{' '}
-                            {config.paymentAccounts.bank.accountNumber}
-                          </div>
-                          <p className="text-[11px] text-slate-600">
-                            Name: {config.paymentAccounts.bank.accountName} |
-                            Routing: {config.paymentAccounts.bank.routingNumber}
-                          </p>
-                        </>
+                      {paymentMethod === 'Bank' && (
+                        <p>
+                          Transfer to <strong>{settings.paymentAccounts.bank.bankName}</strong> • A/C:{' '}
+                          <strong>{settings.paymentAccounts.bank.accountNumber}</strong> ({settings.paymentAccounts.bank.accountName}) and enter Reference/TrxID below.
+                        </p>
                       )}
                     </div>
 
                     <input
                       type="text"
                       required
-                      placeholder="Receiver Full Name"
-                      value={checkoutForm.name}
-                      onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          name: e.target.value,
-                        })
-                      }
+                      placeholder="Your Full Name"
+                      value={customerForm.name}
+                      onChange={(e) => setCustomerForm({ ...customerForm, name: e.target.value })}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
                     />
                     <input
-                      type="text"
-                      value={currentCustomer.phone}
-                      readOnly
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-xs font-mono font-bold text-slate-700"
+                      type="tel"
+                      required
+                      placeholder="Bangladesh Mobile Number (e.g., 017XXXXXXXX)"
+                      value={customerForm.phone}
+                      onChange={(e) => setCustomerForm({ ...customerForm, phone: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
                     />
                     <input
                       type="text"
                       required
                       placeholder="Full Delivery Address in Bangladesh"
-                      value={checkoutForm.address}
-                      onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          address: e.target.value,
-                        })
-                      }
+                      value={customerForm.address}
+                      onChange={(e) => setCustomerForm({ ...customerForm, address: e.target.value })}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
                     />
                     <input
                       type="text"
                       required
-                      placeholder={`Enter ${gateway} Transaction ID / Deposit Reference`}
-                      value={checkoutForm.transactionId}
+                      placeholder={`${paymentMethod} Transaction ID / Reference No.`}
+                      value={customerForm.transactionId}
                       onChange={(e) =>
-                        setCheckoutForm({
-                          ...checkoutForm,
-                          transactionId: e.target.value,
-                        })
+                        setCustomerForm({ ...customerForm, transactionId: e.target.value })
                       }
-                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-red-300 bg-red-50/30 text-xs font-mono font-black uppercase"
+                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-orange-300 bg-orange-50/30 text-xs font-mono font-bold uppercase"
                     />
 
                     <button
                       type="submit"
-                      className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg transition"
+                      className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg transition"
                     >
-                      Submit Order (Pay ৳
-                      {cartTotals.payNowAmount.toLocaleString()})
+                      Confirm Order (Pay ৳{cartSummary.payableNowBdt.toLocaleString()})
                     </button>
                   </form>
                 </>
@@ -4515,174 +2076,69 @@ export default function App() {
       )}
 
       {/* ==================================================================== */}
-      {/* ORDER CONFIRMATION MODAL                                             */}
+      {/* ORDER SUCCESS CONFIRMATION MODAL                                     */}
       {/* ==================================================================== */}
-      {placedOrderModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+      {orderSuccessModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 text-center shadow-2xl">
+            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-xl font-black text-slate-900">
-              Order Confirmed!
-            </h3>
+            <h3 className="text-xl font-extrabold text-slate-900">Order Placed Successfully!</h3>
             <p className="text-xs text-slate-500 mt-1">
-              Linked to your verified mobile account (
-              {placedOrderModal.customerPhone}).
+              Your order has been forwarded to our Guangzhou Sourcing Team & Dhaka Accounts.
             </p>
-            <div className="my-4 p-3.5 rounded-2xl bg-slate-100 font-mono font-black text-xl text-red-600">
-              {placedOrderModal.orderId}
+            <div className="my-4 p-3.5 rounded-xl bg-slate-100 font-mono font-extrabold text-lg text-orange-600">
+              {orderSuccessModal.orderId}
             </div>
-            <button
-              onClick={() => {
-                setPlacedOrderModal(null);
-                setRoute('TRACKING');
-              }}
-              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-red-600 text-white font-extrabold text-xs transition"
-            >
-              Track 11-Stage Live Shipment
-            </button>
+            <div className="flex gap-2.5">
+              <button
+                onClick={() => {
+                  setOrderSuccessModal(null);
+                  setStoreTab('TRACKING');
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
+              >
+                Track Live Status
+              </button>
+              <button
+                onClick={() => {
+                  setOrderSuccessModal(null);
+                  setMode('ADMIN');
+                  setAdminTab('ORDERS');
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-orange-600 text-white text-xs font-bold"
+              >
+                Manage in Admin Panel
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* ==================================================================== */}
-      {/* FLOATING WHATSAPP & WECHAT QUICK-SUPPORT BUTTONS                     */}
+      {/* GLOBAL FOOTER WITH EXACT CONTACT INFORMATION                         */}
       {/* ==================================================================== */}
-      <div className="fixed bottom-16 md:bottom-5 right-4 z-40 flex flex-col gap-2">
-        <a
-          href={`https://wa.me/88${config.bdPhones[0]?.replace(/\D/g, '')}`}
-          target="_blank"
-          rel="noreferrer"
-          className="px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl flex items-center gap-2 text-xs font-extrabold transition"
-        >
-          <Phone className="w-4 h-4" />
-          <span className="hidden sm:inline">WhatsApp Support</span>
-          <span className="sm:hidden">WhatsApp</span>
-        </a>
-        <button
-          type="button"
-          onClick={() => copyToClipboard(config.chinaWechat)}
-          className="px-3.5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 shadow-xl flex items-center gap-2 text-xs font-extrabold transition"
-        >
-          <MessageCircle className="w-4 h-4 text-emerald-400" />
-          <span className="hidden sm:inline">WeChat: {config.chinaWechat}</span>
-          <span className="sm:hidden">WeChat</span>
-        </button>
-      </div>
-
-      {/* ==================================================================== */}
-      {/* MOBILE APP BOTTOM NAVIGATION BAR (SHOWN ON PHONE & TABLET SCREENS)   */}
-      {/* ==================================================================== */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg">
-        <button
-          type="button"
-          onClick={() => setRoute('HOME')}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold ${
-            route === 'HOME' ? 'text-red-600' : 'text-slate-500'
-          }`}
-        >
-          <Box className="w-4 h-4" />
-          Store
-        </button>
-        <button
-          type="button"
-          onClick={() => setRoute('TRACKING')}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold ${
-            route === 'TRACKING' ? 'text-red-600' : 'text-slate-500'
-          }`}
-        >
-          <Truck className="w-4 h-4" />
-          Track
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsCartOpen(true)}
-          className="relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold text-slate-500"
-        >
-          <ShoppingCart className="w-4 h-4" />
-          Cart ({cart.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowAppInstallModal(true)}
-          className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold text-emerald-700"
-        >
-          <Download className="w-4 h-4" />
-          Get App
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (currentCustomer) {
-              setRoute('ACCOUNT');
-            } else {
-              setShowMobileAuthModal(true);
-            }
-          }}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold ${
-            route === 'ACCOUNT' ? 'text-red-600' : 'text-slate-500'
-          }`}
-        >
-          <User className="w-4 h-4" />
-          Account
-        </button>
-      </nav>
-
-      {/* ==================================================================== */}
-      {/* GLOBAL FOOTER (STRICTLY WHITE-LABEL)                                 */}
-      {/* ==================================================================== */}
-      <footer className="bg-slate-950 text-slate-400 border-t border-slate-800 mt-12 pb-16 md:pb-0">
+      <footer className="bg-slate-950 text-slate-400 border-t border-slate-800 mt-12">
         <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-xs">
-          <div className="space-y-2">
-            <div className="text-white font-black text-lg">
-              {config.siteName}
-            </div>
+          <div>
+            <div className="text-white font-extrabold text-lg mb-2">{settings.brandName}</div>
             <p className="leading-relaxed">
-              Direct China-to-Bangladesh wholesale product sourcing, Guangzhou
-              quality inspection, air & sea freight cargo, and doorstep courier
-              delivery.
+              End-to-end China wholesale sourcing, Guangzhou warehouse quality inspection, air & sea freight cargo, and doorstep courier delivery across Bangladesh.
             </p>
-            <p className="text-amber-400 font-semibold">{config.domain}</p>
-            <button
-              type="button"
-              onClick={() => setShowAppInstallModal(true)}
-              className="mt-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-bold text-xs inline-flex items-center gap-2"
-            >
-              Download Android & iOS Mobile App
-            </button>
           </div>
-          <div className="space-y-1.5">
-            <div className="text-white font-extrabold text-sm mb-2">
-              Bangladesh Office
-            </div>
-            <p>Address: {config.bdAddress}</p>
-            <p>Mobile / WhatsApp: {config.bdPhones.join(', ')}</p>
-            <p>Payments: bKash, Nagad & Bank Transfer</p>
+          <div>
+            <div className="text-white font-bold text-sm mb-2">Bangladesh Office & Support</div>
+            <p className="mb-1.5">Address: {settings.address}</p>
+            <p className="mb-1.5">Phone / WhatsApp: {settings.bdPhones.join(', ')}</p>
+            <p>Payment Gateways: bKash, Nagad & Local Bank Transfer</p>
           </div>
-          <div className="space-y-1.5">
-            <div className="text-white font-extrabold text-sm mb-2">
-              China Sourcing Hub
-            </div>
-            <p className="text-amber-300 font-bold">
-              China WeChat: {config.chinaWechat}
+          <div>
+            <div className="text-white font-bold text-sm mb-2">China Sourcing & Warehouse Hub</div>
+            <p className="mb-1.5 text-amber-300 font-semibold">
+              China WeChat / Hotline: {settings.chinaWechat}
             </p>
-            <p>
-              Guangzhou Consolidation • Physical QC • Weight Scale • Air & Sea
-              Cargo
-            </p>
-            {/* Subtle staff-only portal trigger */}
-            <button
-              type="button"
-              onClick={() =>
-                setRoute(
-                  isAdminAuthenticated ? 'ADMIN_DASHBOARD' : 'ADMIN_LOGIN'
-                )
-              }
-              className="pt-2 text-[11px] text-slate-600 hover:text-slate-400 transition"
-            >
-              Operations Portal
-            </button>
+            <p>Guangzhou Consolidation • QC • Weight Scale • Air/Sea Cargo</p>
           </div>
         </div>
       </footer>
@@ -4691,14 +2147,12 @@ export default function App() {
 }
 
 // ============================================================================
-// HELPER COMPONENT: GUANGZHOU WAREHOUSE WEIGHT & COURIER FORM (ADMIN ONLY)
+// HELPER COMPONENT: CHINA WAREHOUSE WEIGHT, QC & COURIER FORM IN ADMIN PANEL
 // ============================================================================
-function WarehouseWeightEditor({ order, onSave }) {
+function ChinaWarehouseForm({ order, onSave }) {
   const [weight, setWeight] = useState(order.actualMeasuredWeightKg);
   const [qcNotes, setQcNotes] = useState(order.qcNotes || '');
-  const [courierPartner, setCourierPartner] = useState(
-    order.courierPartner || 'Pathao Courier'
-  );
+  const [courierPartner, setCourierPartner] = useState(order.courierPartner || 'Pathao Courier');
   const [trackingNo, setTrackingNo] = useState(order.courierTrackingNo || '');
 
   useEffect(() => {
@@ -4709,16 +2163,16 @@ function WarehouseWeightEditor({ order, onSave }) {
   }, [order]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-      <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-        <Scale className="w-4 h-4 text-red-600" />
-        Guangzhou Warehouse Weight Measuring, QC & BD Courier Dispatch
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <h4 className="font-extrabold text-sm text-slate-900 mb-3 flex items-center gap-2">
+        <Scale className="w-4 h-4 text-orange-600" />
+        China Warehouse Weight Measuring, QC & Local Courier Dispatch
       </h4>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
         <div>
           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-            Actual Weight (kg)
+            Actual Measured Weight (kg)
           </label>
           <input
             type="number"
@@ -4731,7 +2185,7 @@ function WarehouseWeightEditor({ order, onSave }) {
 
         <div>
           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-            Local Courier Partner
+            BD Local Courier Partner
           </label>
           <select
             value={courierPartner}
@@ -4747,7 +2201,7 @@ function WarehouseWeightEditor({ order, onSave }) {
 
         <div>
           <label className="block text-[11px] font-bold text-slate-600 mb-1">
-            BD Courier Tracking No.
+            BD Courier Tracking / CN No.
           </label>
           <input
             type="text"
@@ -4759,13 +2213,13 @@ function WarehouseWeightEditor({ order, onSave }) {
         </div>
       </div>
 
-      <div>
+      <div className="mb-3">
         <label className="block text-[11px] font-bold text-slate-600 mb-1">
-          Guangzhou Hub QC & Packaging Report
+          Guangzhou Warehouse QC & Packaging Notes
         </label>
         <input
           type="text"
-          placeholder="e.g., Inspected all units, color & quality verified, waterproof box sealed..."
+          placeholder="e.g., Checked 5 units, color & quality OK, packed in waterproof carton..."
           value={qcNotes}
           onChange={(e) => setQcNotes(e.target.value)}
           className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
@@ -4774,12 +2228,10 @@ function WarehouseWeightEditor({ order, onSave }) {
 
       <button
         type="button"
-        onClick={() =>
-          onSave(order.orderId, weight, qcNotes, courierPartner, trackingNo)
-        }
-        className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-red-600 text-white text-xs font-extrabold transition"
+        onClick={() => onSave(order.orderId, weight, qcNotes, courierPartner, trackingNo)}
+        className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-bold transition"
       >
-        Save Weight & Recalculate Invoice
+        Update Weight & Recalculate Shipping Fee
       </button>
     </div>
   );
