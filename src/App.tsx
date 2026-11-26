@@ -1955,252 +1955,27 @@ export default function App() {
           )}
 
           {adminTab === 'SETTINGS' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl border-2 border-orange-200 p-6 shadow-sm space-y-4">
-                <div className="flex items-center justify-between border-b pb-3">
-                  <div>
-                    <h3 className="font-extrabold text-lg text-slate-900">
-                      Sourcing API Key, Margin & Cloud Sync
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Connect your Apify or TMAPI key here to fetch live products
-                    </p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700">
-                    {settings.apiToken ? 'API Key Added' : 'No Key Yet'}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Automatic Profit Margin (%)
-                    </label>
-                    <input
-                      type="number"
-                      value={settings.profitMarginPercent}
-                      onChange={(e) =>
-                        setSettings({ ...settings, profitMarginPercent: Number(e.target.value) })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-emerald-700"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      1 CNY to BDT Exchange Rate
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={settings.cnyToBdtRate}
-                      onChange={(e) =>
-                        setSettings({ ...settings, cnyToBdtRate: Number(e.target.value) })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Air Cargo Rate (BDT / kg)
-                    </label>
-                    <input
-                      type="number"
-                      value={settings.airShippingRatePerKg}
-                      onChange={(e) =>
-                        setSettings({ ...settings, airShippingRatePerKg: Number(e.target.value) })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Sea Cargo Rate (BDT / kg)
-                    </label>
-                    <input
-                      type="number"
-                      value={settings.seaShippingRatePerKg}
-                      onChange={(e) =>
-                        setSettings({ ...settings, seaShippingRatePerKg: Number(e.target.value) })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Admin Panel Login PIN / Password
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.adminPin}
-                    onChange={(e) => setSettings({ ...settings, adminPin: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    1688 Data Provider
-                  </label>
-                  <select
-                    value={settings.apiProvider}
-                    onChange={(e) => setSettings({ ...settings, apiProvider: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold"
-                  >
-                    <option value="Apify">Apify (1688 Scraper API)</option>
-                    <option value="TMAPI">TMAPI (1688 Real-Time API)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-900 mb-1">
-                    1688 API Key / Token (Apify / TMAPI)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Paste your 1688 Apify or TMAPI key here..."
-                    value={settings.apiToken}
-                    onChange={(e) => setSettings({ ...settings, apiToken: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border-2 border-orange-300 bg-orange-50/40 text-xs font-mono"
-                  />
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Saves automatically in browser & syncs to cloud when you click Save below.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Firebase Realtime Database URL
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.cloudDbUrl}
-                    onChange={(e) => setSettings({ ...settings, cloudDbUrl: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-                <h3 className="font-extrabold text-lg text-slate-900 border-b pb-3">
-                  bKash, Nagad, Bank & Office Contacts
-                </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-pink-600 mb-1">
-                      bKash Account Number
-                    </label>
-                    <input
-                      type="text"
-                      value={settings.paymentAccounts.bkash.number}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          paymentAccounts: {
-                            ...settings.paymentAccounts,
-                            bkash: { ...settings.paymentAccounts.bkash, number: e.target.value }
-                          }
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-orange-600 mb-1">
-                      Nagad Account Number
-                    </label>
-                    <input
-                      type="text"
-                      value={settings.paymentAccounts.nagad.number}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          paymentAccounts: {
-                            ...settings.paymentAccounts,
-                            nagad: { ...settings.paymentAccounts.nagad, number: e.target.value }
-                          }
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Bank Transfer Account Details
-                  </label>
-                  <input
-                    type="text"
-                    value={`${settings.paymentAccounts.bank.bankName} | A/C: ${settings.paymentAccounts.bank.accountNumber}`}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        paymentAccounts: {
-                          ...settings.paymentAccounts,
-                          bank: { ...settings.paymentAccounts.bank, accountNumber: e.target.value }
-                        }
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Bangladesh Office Address
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.address}
-                    onChange={(e) => setSettings({ ...settings, address: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    China Warehouse WeChat / Contact
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.chinaWechat}
-                    onChange={(e) => setSettings({ ...settings, chinaWechat: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
-
-                <button
-                  onClick={() => {
-                    pushToFirebaseCloud(settings, orders);
-                    showToast('All Backend Settings & Cloud Sync Saved!');
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-sm transition"
-                >
-                  Save Backend Configuration & Sync Cloud
-                </button>
-              </div>
-
-              {/* Dedicated Admin Password / PIN Change Card */}
-              <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div className="space-y-6">
+              {/* Dedicated Admin Password / PIN Change Card at Top of Settings */}
+              <div className="bg-white rounded-2xl border-2 border-slate-900 p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 mb-4">
                   <div>
                     <h3 className="font-extrabold text-base text-slate-900">
                       Change Admin Panel Password / PIN
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Update your admin login password/PIN anytime. Default PIN is currently <span className="font-mono font-bold">{settings.adminPin || '1234'}</span>.
+                      Update your admin login password/PIN anytime. Active PIN:{' '}
+                      <span className="font-mono font-bold text-slate-800">
+                        {settings.adminPin || '1234'}
+                      </span>
                     </p>
                   </div>
                 </div>
 
-                <form onSubmit={handleChangeAdminPassword} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                <form
+                  onSubmit={handleChangeAdminPassword}
+                  className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+                >
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       Current PIN / Password
@@ -2267,303 +2042,154 @@ export default function App() {
                   </p>
                 )}
               </div>
-            </div>
-          )}
-        </main>
-      )}
 
-      {/* ==================================================================== */}
-      {/* CUSTOMER ACCOUNT LOGIN & REGISTRATION MODAL (MOBILE + PASSWORD)      */}
-      {/* ==================================================================== */}
-      {customerAuthModalMode && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-lg font-extrabold text-slate-900">
-                  {customerAuthModalMode === 'REGISTER'
-                    ? 'Create Customer Account'
-                    : 'Customer Account Login'}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Use your mobile number & password to purchase products.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomerAuthModalMode(null);
-                  setCustomerAuthError('');
-                }}
-                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-4 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomerAuthModalMode('LOGIN');
-                  setCustomerAuthError('');
-                }}
-                className={`py-2 rounded-lg transition ${
-                  customerAuthModalMode === 'LOGIN'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600'
-                }`}
-              >
-                Login
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomerAuthModalMode('REGISTER');
-                  setCustomerAuthError('');
-                }}
-                className={`py-2 rounded-lg transition ${
-                  customerAuthModalMode === 'REGISTER'
-                    ? 'bg-orange-600 text-white shadow-sm'
-                    : 'text-slate-600'
-                }`}
-              >
-                Create New Account
-              </button>
-            </div>
-
-            <form onSubmit={handleCustomerAuthSubmit} className="space-y-3">
-              {customerAuthModalMode === 'REGISTER' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={customerAuthForm.name}
-                    onChange={(e) =>
-                      setCustomerAuthForm({ ...customerAuthForm, name: e.target.value })
-                    }
-                    placeholder="Enter your full name"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Mobile Number
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={customerAuthForm.phone}
-                  onChange={(e) =>
-                    setCustomerAuthForm({ ...customerAuthForm, phone: e.target.value })
-                  }
-                  placeholder="017XXXXXXXX"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {customerAuthModalMode === 'REGISTER' ? 'Create New Password' : 'Password'}
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={customerAuthForm.password}
-                  onChange={(e) =>
-                    setCustomerAuthForm({ ...customerAuthForm, password: e.target.value })
-                  }
-                  placeholder={
-                    customerAuthModalMode === 'REGISTER'
-                      ? 'Set a password (min 4 chars)'
-                      : 'Enter your password'
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
-                />
-              </div>
-
-              {customerAuthModalMode === 'REGISTER' && (
-                <>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-white rounded-2xl border-2 border-orange-200 p-6 shadow-sm space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Confirm Password
+                    <label className="block text-xs font-bold text-slate-900 mb-1">
+                      1688 Data Provider (Apify / TMAPI)
                     </label>
-                    <input
-                      type="password"
-                      required
-                      value={customerAuthForm.confirmPassword}
-                      onChange={(e) =>
-                        setCustomerAuthForm({ ...customerAuthForm, confirmPassword: e.target.value })
-                      }
-                      placeholder="Re-enter new password"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono"
-                    />
+                    <select
+                      value={settings.apiProvider}
+                      onChange={(e) => setSettings({ ...settings, apiProvider: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold"
+                    >
+                      <option value="Apify">Apify (1688 Scraper API)</option>
+                      <option value="TMAPI">TMAPI (1688 Real-Time API)</option>
+                    </select>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Default Delivery Address (Optional)
+                    <label className="block text-xs font-bold text-slate-900 mb-1">
+                      1688 API Key / Token (Apify / TMAPI)
                     </label>
                     <input
                       type="text"
-                      value={customerAuthForm.defaultAddress}
-                      onChange={(e) =>
-                        setCustomerAuthForm({ ...customerAuthForm, defaultAddress: e.target.value })
-                      }
-                      placeholder="House, Road, Area, District"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
+                      placeholder="Paste your 1688 Apify or TMAPI key here..."
+                      value={settings.apiToken}
+                      onChange={(e) => setSettings({ ...settings, apiToken: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-orange-300 bg-orange-50/40 text-xs font-mono"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Saves automatically in browser & syncs to cloud when you click Save below.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Firebase Realtime Database URL
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.cloudDbUrl}
+                      onChange={(e) => setSettings({ ...settings, cloudDbUrl: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
                     />
                   </div>
-                </>
-              )}
-
-              {customerAuthError && (
-                <p className="text-xs text-rose-600 font-bold">{customerAuthError}</p>
-              )}
-
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white font-bold text-xs transition"
-              >
-                {customerAuthModalMode === 'REGISTER'
-                  ? 'Create Account & Continue'
-                  : 'Login to Account'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* PRODUCT VARIANT & QUANTITY MODAL                                     */}
-      {/* ==================================================================== */}
-      {activeProduct && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-              <span className="text-xs font-bold text-orange-600 uppercase">
-                Wholesale Sourcing • {activeProduct.offerId}
-              </span>
-              <button
-                onClick={() => setActiveProduct(null)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5 max-h-[80vh] overflow-y-auto">
-              <div>
-                <img
-                  src={activeProduct.image}
-                  alt={activeProduct.title}
-                  className="w-full h-56 object-cover rounded-xl border"
-                />
-                <div className="mt-3 bg-slate-50 p-3 rounded-xl text-xs space-y-1">
-                  <div className="font-bold text-slate-800">Supplier: {activeProduct.supplierName}</div>
-                  <div className="text-slate-500">Unit Weight: {activeProduct.unitWeightKg} kg</div>
-                  <div className="text-emerald-700 font-semibold">
-                    Includes +{settings.profitMarginPercent}% Sourcing & QC Margin
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <h3 className="font-bold text-base text-slate-900 leading-snug">
-                  {activeProduct.title}
-                </h3>
-
-                <div>
-                  <span className="text-xs font-bold text-slate-600 block mb-1.5">
-                    Wholesale Price Tiers (BDT):
-                  </span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {activeProduct.tiers.map((tier, idx) => {
-                      const tierPricing = calculateProductPricing(tier.cny, 1);
-                      return (
-                        <div
-                          key={idx}
-                          className="p-2 rounded-xl border border-slate-200 bg-slate-50 text-center"
-                        >
-                          <div className="text-sm font-extrabold text-orange-600">
-                            ৳{tierPricing.unitBdtWithMargin}
-                          </div>
-                          <div className="text-[10px] text-slate-500">
-                            {tier.min}–{tier.max === 9999 ? '∞' : tier.max} pcs
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
                 </div>
 
-                <div>
-                  <span className="text-xs font-bold text-slate-600 block mb-1.5">
-                    Select Color / Size Variant:
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {activeProduct.variants.map((v) => (
-                      <button
-                        key={v}
-                        onClick={() => setSelectedVariant(v)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-                          selectedVariant === v
-                            ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
-                        }`}
-                      >
-                        {v}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-pink-600 mb-1">
+                        bKash Account Number
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.paymentAccounts.bkash.number}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            paymentAccounts: {
+                              ...settings.paymentAccounts,
+                              bkash: { ...settings.paymentAccounts.bkash, number: e.target.value }
+                            }
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
+                      />
+                    </div>
 
-                <div>
-                  <span className="text-xs font-bold text-slate-600 block mb-1.5">
-                    Quantity (Minimum {activeProduct.moq} pcs):
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => setSelectedQty(Math.max(activeProduct.moq, selectedQty - 1))}
-                      className="p-2 rounded-lg border border-slate-300 hover:bg-slate-100"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="font-extrabold text-base w-12 text-center">{selectedQty}</span>
-                    <button
-                      onClick={() => setSelectedQty(selectedQty + 1)}
-                      className="p-2 rounded-lg border border-slate-300 hover:bg-slate-100"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
+                    <div>
+                      <label className="block text-xs font-bold text-orange-600 mb-1">
+                        Nagad Account Number
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.paymentAccounts.nagad.number}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            paymentAccounts: {
+                              ...settings.paymentAccounts,
+                              nagad: { ...settings.paymentAccounts.nagad, number: e.target.value }
+                            }
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <div className="pt-2 border-t border-slate-100">
-                  <div className="flex justify-between text-sm font-bold mb-3">
-                    <span>Subtotal ({selectedQty} pcs):</span>
-                    <span className="text-orange-600 text-lg">
-                      ৳
-                      {calculateProductPricing(
-                        getTieredCnyPrice(activeProduct, selectedQty),
-                        selectedQty
-                      ).totalWithMarginBdt.toLocaleString()}
-                    </span>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Bank Transfer Account Details
+                    </label>
+                    <input
+                      type="text"
+                      value={`${settings.paymentAccounts.bank.bankName} | A/C: ${settings.paymentAccounts.bank.accountNumber}`}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          paymentAccounts: {
+                            ...settings.paymentAccounts,
+                            bank: { ...settings.paymentAccounts.bank, accountNumber: e.target.value }
+                          }
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Bangladesh Office Address
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.address}
+                      onChange={(e) => setSettings({ ...settings, address: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      China Warehouse WeChat / Contact
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.chinaWechat}
+                      onChange={(e) => setSettings({ ...settings, chinaWechat: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+
                   <button
-                    onClick={handleAddToCart}
-                    className="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm shadow-lg transition"
+                    type="button"
+                    onClick={() => {
+                      pushToFirebaseCloud(settings, orders);
+                      showToast('All Backend Settings & Cloud Sync Saved!');
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-sm transition"
                   >
-                    Add to Cart & Checkout
+                    Save Backend Configuration & Sync Cloud
                   </button>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+          )}
+        </main>
       )}
 
       {/* ==================================================================== */}
